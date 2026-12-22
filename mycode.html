@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DSA Learning - Run and visualize your own Python code">
+  <title>DSA Learning - My Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lesson.css">
+  <style>
+    /* My Code specific styles */
+    .mycode-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      min-height: calc(100vh - 80px);
+    }
+    
+    @media (max-width: 1024px) {
+      .mycode-container { grid-template-columns: 1fr; }
+    }
+    
+    .editor-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    .code-editor-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-wrap: wrap;
+    }
+    
+    .editor-toolbar label { font-size: 0.8rem; color: var(--text-muted); }
+    
+    .toolbar-group { display: flex; gap: 4px; }
+    .toolbar-divider { width: 1px; height: 24px; background: var(--border); margin: 0 8px; }
+    
+    .code-textarea {
+      flex: 1;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--text);
+      resize: none;
+      outline: none;
+      min-height: 300px;
+    }
+    
+    .code-textarea:focus { border-color: var(--primary); }
+    .code-textarea::placeholder { color: var(--text-dim); }
+    
+    .input-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    
+    .input-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    
+    .input-header h3 { font-size: 0.875rem; font-weight: 600; }
+    
+    .input-textarea {
+      width: 100%;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text);
+      resize: vertical;
+      min-height: 100px;
+      outline: none;
+    }
+    
+    .input-textarea:focus { border-color: var(--primary); }
+    
+    .run-button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      font-size: 1rem;
+    }
+    
+    .run-button:disabled { opacity: 0.6; }
+    
+    .run-button.loading {
+      position: relative;
+      color: transparent;
+    }
+    
+    .run-button.loading::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--primary);
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+    
+    /* Visualization Section */
+    .viz-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    
+    .viz-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+    }
+    
+    .viz-tab {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+    
+    .viz-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .viz-tab.active { background: var(--primary); color: white; }
+    
+    .viz-panel {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .viz-panel.active { display: flex; }
+    
+    .viz-panel.min-height { min-height: 500px; }
+    
+    /* Stage for My Code */
+    .mycode-stage {
+      flex: 1;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .mycode-stage .stage-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+    
+    .mycode-stage .stage-body {
+      flex: 1;
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Variables Panel for My Code */
+    .mycode-variables {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    
+    .mycode-variables .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .mycode-variables .panel-body {
+      padding: 16px;
+      max-height: 300px;
+      overflow: auto;
+    }
+    
+    /* Output/Console */
+    .console-panel {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .console-header {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    
+    .console-body {
+      flex: 1;
+      padding: 12px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      min-height: 200px;
+    }
+    
+    .console-line { display: flex; gap: 8px; padding: 2px 0; }
+    .console-prompt { color: var(--primary); user-select: none; }
+    .console-output { color: var(--text); }
+    .console-error { color: var(--danger); }
+    .console-return { color: var(--success); font-weight: 600; }
+    .console-step { color: var(--warning); font-size: 0.75rem; }
+    
+    /* Steps Panel */
+    .steps-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .steps-panel .panel-body {
+      flex: 1;
+      padding: 12px;
+      overflow: auto;
+      max-height: 400px;
+    }
+    
+    .step-detail {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    
+    .step-detail:last-child { margin-bottom: 0; }
+    
+    .step-detail-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+    
+    .step-line { background: var(--primary); color: white; padding: 2px 6px; border-radius: 3px; }
+    .step-type { color: var(--text-muted); text-transform: capitalize; }
+    
+    .step-vars { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .step-var { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font-family: var(--font-mono); font-size: 0.75rem; }
+    .step-var.changed { border-color: var(--primary); }
+    
+    .step-message { color: var(--text); line-height: 1.5; }
+    
+    /* Error Panel */
+    .error-panel {
+      background: var(--danger-light);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: var(--danger);
+    }
+    
+    .error-panel.hidden { display: none; }
+    
+    .error-title { font-weight: 600; margin-bottom: 8px; }
+    .error-message { font-family: var(--font-mono); font-size: 0.85rem; white-space: pre-wrap; }
+    .error-trace { margin-top: 12px; font-size: 0.8rem; color: var(--text-muted); }
+    
+    /* Templates Modal */
+    .templates-btn { margin-left: auto; }
+    
+    .template-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+    
+    .template-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    
+    .template-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    
+    .template-title { font-weight: 600; margin-bottom: 4px; }
+    .template-desc { font-size: 0.8rem; color: var(--text-muted); }
+    
+    /* Status indicator */
+    .pyodide-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    
+    .status-dot.ready { background: var(--success); }
+    .status-dot.loading { background: var(--warning); animation: pulse 1s infinite; }
+    .status-dot.error { background: var(--danger); }
+    
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  </style>
+</head>
+<body>
+  <div class="mycode-container">
+    <!-- Editor Section -->
+    <section class="editor-section">
+      <!-- Code Editor -->
+      <div class="code-editor-panel panel">
+        <div class="editor-toolbar">
+          <span style="font-weight: 600; font-size: 0.875rem;">Editor</span>
+          <div class="toolbar-divider"></div>
+          <label>Language</label>
+          <select id="languageSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; background: var(--bg); border-color: var(--border); color: var(--text);">
+            <option value="python">Python</option>
+          </select>
+          <div class="toolbar-divider"></div>
+          <button class="btn btn-secondary btn-sm" id="formatCode" title="Format code">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </button>
+          <button class="btn btn-secondary btn-sm templates-btn" id="templatesBtn" title="Load template">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+            Template
+          </button>
+        </div>
+        <textarea class="code-textarea" id="codeEditor" spellcheck="false" placeholder="# Paste your Python code here\ndef solve(arr):\n    # Your algorithm\n    pass\n\nif __name__ == '__main__':\n    # Test input\n    arr = [5, 2, 9, 1, 5, 6]\n    print(solve(arr))"></textarea>
+      </div>
+      
+      <!-- Input Panel -->
+      <div class="input-panel panel">
+        <div class="input-header">
+          <h3>Input (stdin)</h3>
+          <span class="pyodide-status">
+            <span class="status-dot" id="pyodideStatus"></span>
+            <span id="pyodideStatusText">Initializing Pyodide...</span>
+          </span>
+        </div>
+        <textarea class="input-textarea" id="inputEditor" spellcheck="false" placeholder="# Enter input for your program (one line per input)\n# For arrays: [5, 2, 9, 1, 5, 6]\n# For multiple values: separate by newlines\n[5, 2, 9, 1, 5, 6]"></textarea>
+        <button class="btn btn-primary run-button" id="runBtn" disabled>Run Code</button>
+      </div>
+    </section>
+    
+    <!-- Visualization Section -->
+    <section class="viz-section">
+      <!-- Tabs -->
+      <div class="viz-tabs" role="tablist">
+        <button class="viz-tab active" data-tab="visualize" role="tab" aria-selected="true">Visualize</button>
+        <button class="viz-tab" data-tab="steps" role="tab" aria-selected="false">Steps</button>
+        <button class="viz-tab" data-tab="console" role="tab" aria-selected="false">Console</button>
+      </div>
+      
+      <!-- Visualize Panel -->
+      <div class="viz-panel active min-height" id="panelVisualize" role="tabpanel">
+        <div class="mycode-stage">
+          <div class="stage-header">
+            <span class="stage-title">Execution Visualization</span>
+            <div class="stage-controls">
+              <button class="btn btn-ghost btn-sm btn-icon" id="resetVizView" title="Reset view" aria-label="Reset view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M21 12a9 9 0 1 1-9 9 9.75 9.75 0 0 1 6.74-2.74L21 16"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="stage-body" id="mycodeStage">
+            <div class="stage-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6M12 9v6"/></svg>
+              <p>Run your code to see the visualization</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Variables Panel -->
+        <div class="mycode-variables panel" style="max-height: 300px;">
+          <div class="panel-header">
+            <span>Variables</span>
+            <span id="varCountMycode" style="font-size: 0.7rem; color: var(--text-dim);">0</span>
+          </div>
+          <div class="panel-body variables-grid" id="mycodeVariables">
+            <div class="stage-placeholder" style="min-height: 100px;">
+              <p>Variables appear here during execution</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Steps Panel -->
+      <div class="viz-panel min-height" id="panelSteps" role="tabpanel" style="display: none;">
+        <div class="steps-panel panel">
+          <div class="panel-header">
+            <span>Execution Steps</span>
+            <span id="stepCountMycode" style="font-size: 0.7rem; color: var(--text-dim);">0 steps</span>
+          </div>
+          <div class="panel-body" id="mycodeSteps">
+            <div class="stage-placeholder">
+              <p>Step-by-step trace appears here</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Console Panel -->
+      <div class="viz-panel min-height" id="panelConsole" role="tabpanel" style="display: none;">
+        <div class="console-panel" style="flex: 1;">
+          <div class="console-header">
+            <span>Console Output</span>
+            <button class="btn btn-ghost btn-sm btn-icon" id="clearConsole" title="Clear console" aria-label="Clear console">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+          <div class="console-body" id="consoleBody">
+            <div class="stage-placeholder" style="min-height: 150px;">
+              <p>Program output appears here</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  
+  <!-- Error Panel (fixed bottom) -->
+  <div class="error-panel hidden" id="errorPanel" style="position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 1400px; margin: 0 auto; z-index: 1000; box-shadow: var(--shadow);">
+    <div class="error-title" id="errorTitle">Error</div>
+    <div class="error-message" id="errorMessage"></div>
+    <div class="error-trace" id="errorTrace"></div>
+    <button class="btn btn-secondary btn-sm" id="dismissError" style="margin-top: 12px;">Dismiss</button>
+  </div>
+  
+  <!-- Templates Modal -->
+  <div class="panel" id="templatesModal" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 800px; max-height: 80vh; overflow: auto; z-index: 2000; display: none; box-shadow: var(--shadow);">
+    <div class="panel-header" style="display: flex; justify-content: space-between;">
+      <span>Code Templates</span>
+      <button class="btn btn-ghost btn-icon" id="closeTemplates" aria-label="Close templates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="template-list" id="templateList"></div>
+    </div>
+  </div>
+  
+  <div id="modalOverlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1999; display: none;"></div>
+  
+  <!-- Scripts -->
+  <script type="module" src="js/mycode.js"></script>
+</body>
+</html>

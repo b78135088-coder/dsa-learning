@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DSA Learning - Interactive Algorithm Visualization">
+  <title>DSA Learning - Lesson</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lesson.css?v=20241222_7">
+</head>
+<body>
+  <div class="lesson-container ref-layout">
+    <header class="lesson-header panel ref-header">
+      <div class="topic-title">
+        <h1 id="topicTitle">Loading...</h1>
+        <div class="topic-meta">
+          <span class="unit-badge" id="unitBadge">Unit</span>
+          <span class="priority-badge" id="priorityBadge">HIGH</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm">← Home</a>
+        <a href="mycode.html" class="btn btn-ghost btn-sm">My Code</a>
+      </div>
+    </header>
+
+    <section class="panel compact-panel" id="problemPanel">
+      <div class="panel-header" style="padding:8px 14px;"><span>Problem</span></div>
+      <div class="panel-body" id="problemBody" style="padding:10px 14px;">
+        <div class="stage-placeholder" style="min-height:80px;"><p>Loading problem...</p></div>
+      </div>
+    </section>
+
+    <div class="ref-content">
+      <main class="ref-main">
+        <section class="panel player-controls" id="playerControls">
+          <div class="panel-body" style="padding: 8px 14px;">
+            <div class="controls-bar">
+              <div class="control-group playback-btns">
+                <button class="btn btn-secondary btn-icon" id="btnFirst" title="First step (Home)" aria-label="First step" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 19 3 12 11 5"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+                </button>
+                <button class="btn btn-secondary" id="btnPrev" title="Previous step (←)" aria-label="Previous step" disabled>◀ Prev</button>
+                <button class="btn btn-primary" id="btnPlayPause" title="Play/Pause (Space)" aria-label="Play" style="min-width:96px;">
+                  <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><polygon points="5 3 19 12 5 21"/></svg>
+                  <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none" width="15" height="15"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  <span id="playLabel">Play</span>
+                </button>
+                <button class="btn btn-secondary" id="btnNext" title="Next step (→)" aria-label="Next step" disabled>Next ▶</button>
+                <button class="btn btn-secondary btn-icon" id="btnLast" title="Last step (End)" aria-label="Last step" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 19 21 12 13 5"/><line x1="9" y1="5" x2="9" y2="19"/></svg>
+                </button>
+                <button class="btn btn-secondary" id="btnReset" title="Reset (R)" aria-label="Reset">↺ Reset</button>
+              </div>
+              <div class="control-group">
+                <span class="step-counter" id="stepCounter"><span id="currentStep">0</span> / <span id="totalSteps">0</span></span>
+              </div>
+              <div class="control-group speed-control">
+                <label for="speedSlider">Speed</label>
+                <input type="range" id="speedSlider" class="speed-slider" min="0.25" max="3" step="0.25" value="1" aria-label="Playback speed">
+                <span class="speed-value" id="speedValue">1.0×</span><span style="font-size:0.7rem;color:var(--text-dim);">Slow</span>
+              </div>
+              <div class="control-group flex-1">
+                <div class="progress-container" id="progressContainer" role="slider" aria-label="Progress" tabindex="0">
+                  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel approach-panel slim" id="approachPanel">
+          <div class="panel-body" style="padding:10px 16px;">
+            <span class="approach-kicker">Approach</span>
+            <h2 id="approachTitle" style="display:inline;font-size:1rem;margin-left:8px;">Loading...</h2>
+            <p id="approachDesc" style="display:inline;"></p>
+            <p id="approachMeta"></p>
+          </div>
+        </section>
+
+        <section class="panel stage-panel" id="stagePanel">
+          <div id="stageTracker" class="stage-tracker" aria-label="Stages"></div>
+          <div class="panel-body" style="padding: 0; overflow: hidden;">
+            <div id="stageCanvas" class="stage-canvas" role="img" aria-label="Algorithm visualization"></div>
+            <div id="calcBar" class="calc-bar" aria-label="Live calculation"></div>
+          </div>
+          <div class="panel-header" style="border-top:1px solid var(--border);border-bottom:none;padding:6px 14px;">
+            <span class="stage-title" style="font-size:0.75rem;color:var(--text-muted);">Visualization</span>
+            <button class="btn btn-ghost btn-sm btn-icon" id="resetView" title="Reset view" aria-label="Reset view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M21 12a9 9 0 1 1-9 9 9.75 9.75 0 0 1 6.74-2.74L21 16"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <div class="ref-row">
+          <section class="panel message-panel" id="messagePanel">
+            <div class="panel-header" style="padding:8px 14px;">
+              <span>What Happened &amp; Why</span>
+              <span id="phaseChip" class="phase-chip">—</span>
+            </div>
+            <div class="panel-body" id="messageBody" style="padding:10px 14px;"></div>
+          </section>
+
+          <section class="panel" id="outputPanel">
+            <div class="panel-header" style="padding:8px 14px;">
+              <span>Output / Result</span>
+              <button class="btn btn-ghost btn-sm btn-icon" id="clearOutput" title="Clear output" aria-label="Clear output">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+            <div class="panel-body" id="outputBody" style="padding:10px 14px;min-height:64px; font-family: var(--font-mono); font-size: 0.85rem;"></div>
+          </section>
+        </div>
+
+        <div class="ref-row">
+          <section class="panel" id="variablesPanel">
+            <div class="panel-header" style="padding:8px 14px;">
+              <span>Variables</span>
+              <span id="varCount" style="font-size: 0.7rem; color: var(--text-dim);">0</span>
+            </div>
+            <div class="panel-body variables-grid" id="variablesBody" style="padding:10px 14px;"></div>
+          </section>
+
+          <section class="panel" id="stepLogicPanel">
+            <div class="panel-header" style="padding:8px 14px;"><span>💡 Step Logic — Why?</span></div>
+            <div class="panel-body" id="stepLogicBody" style="padding:10px 14px;"></div>
+          </section>
+        </div>
+
+        <div id="finalMessage" class="final-bar"></div>
+      </main>
+
+      <aside class="ref-rail">
+        <section class="panel code-panel" id="codePanel">
+          <div class="panel-header" style="padding:8px 14px;">
+            <span>Code</span>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <button class="btn btn-ghost btn-sm" id="copyCodeBtn" title="Copy code">Copy</button>
+              <select id="languageSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem; background: var(--bg); border-color: var(--border); color: var(--text);">
+                <option value="java">Java</option>
+                <option value="python">Python</option>
+                <option value="cpp">C++</option>
+                <option value="javascript">JavaScript</option>
+              </select>
+            </div>
+          </div>
+          <div class="panel-body code-body-scroll" style="padding: 0;">
+            <pre class="code-editor" id="codeEditor"><code id="codeContent"></code></pre>
+          </div>
+        </section>
+
+        <section class="panel steps-panel-compact" id="stepsPanel">
+          <div class="panel-header" style="padding:8px 14px;"><span>Algorithm Steps</span></div>
+          <div class="panel-body steps-list" id="stepsBody" style="padding:8px 10px;"></div>
+        </section>
+
+        <section class="panel" id="complexityPanel">
+          <div class="panel-body complexity-grid" id="complexityBody" style="padding:10px 14px;">
+            <div class="complexity-card">
+              <div class="complexity-label">Time</div>
+              <div class="complexity-value" id="timeComplexity">—</div>
+            </div>
+            <div class="complexity-card">
+              <div class="complexity-label">Space</div>
+              <div class="complexity-value space" id="spaceComplexity">—</div>
+            </div>
+            <div id="algoProperties" style="grid-column: span 2; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-size: 0.75rem;"></div>
+          </div>
+        </section>
+
+        <section class="panel why-panel-compact" id="whyPanel">
+          <div class="panel-header" style="padding:8px 14px;"><span>Why It Works</span></div>
+          <div class="panel-body why-body" id="whyBody" style="padding:10px 14px;"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="lesson-footer">
+      <div>DSA Learning Website — Interactive Algorithm Visualization</div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="mycode.html">My Code</a>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/lesson.js?v=20241222_21"></script>
+</body>
+</html>

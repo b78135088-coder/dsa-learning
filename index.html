@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DSA Learning - Interactive algorithm visualization following your Java DSA syllabus">
+  <title>DSA Learning - Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lesson.css?v=20241222_4">
+  <style>
+    body { background: #0a0c12; }
+    .home-shell { display: flex; min-height: 100vh; }
+    .home-sidebar {
+      width: 232px; flex-shrink: 0; background: #0d1017; border-right: 1px solid var(--border);
+      padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; color: #818cf8; margin-bottom: 22px; padding: 0 6px; text-decoration: none; }
+    .brand .dot { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f9a8d4, #818cf8); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+    .side-label { font-size: 0.68rem; letter-spacing: 0.14em; color: var(--text-dim); text-transform: uppercase; margin: 16px 8px 8px; font-weight: 700; }
+    .side-link { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; color: var(--text-muted); text-decoration: none; font-size: 0.88rem; font-weight: 500; }
+    .side-link:hover { background: var(--card-hover); color: var(--text); }
+    .side-link.active { background: rgba(59,130,246,.16); color: #93c5fd; }
+    .side-count { font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); }
+    .side-note { margin: 20px 8px 0; font-size: 0.75rem; color: var(--text-dim); line-height: 1.5; }
+    .home-main { flex: 1; min-width: 0; padding: 18px 22px 40px; max-width: 1400px; margin: 0 auto; width: 100%; }
+    .top-stats { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; font-size: 0.9rem; color: var(--text-muted); }
+    .top-stats b { font-family: var(--font-mono); margin-left: 6px; }
+    .stat-high { color: #f87171; } .stat-med { color: #fbbf24; } .stat-low { color: #4ade80; } .stat-done { color: #60a5fa; }
+    .nav-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .nav-tab { padding: 9px 16px; border: 1px solid var(--border); background: var(--card); color: var(--text-muted); font-size: 0.85rem; font-weight: 600; cursor: pointer; border-radius: 10px; }
+    .nav-tab:hover { color: var(--text); border-color: var(--border-light); }
+    .nav-tab.active { background: rgba(59,130,246,.16); color: #93c5fd; border-color: var(--primary); }
+    .search-container { position: relative; flex: 1; min-width: 240px; }
+    .search-input { width: 100%; padding: 12px 16px 12px 44px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; color: var(--text); }
+    .search-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+    .search-input::placeholder { color: var(--text-dim); }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+    .search-results { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); max-height: 320px; overflow-y: auto; display: none; z-index: 100; box-shadow: var(--shadow); }
+    .search-results.show { display: block; }
+    .search-result-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .search-result-item:hover, .search-result-item.highlighted { background: var(--card-hover); }
+    .search-result-info { flex: 1; min-width: 0; }
+    .search-result-title { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-result-desc { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-result-unit { font-size: 0.68rem; color: var(--warning); font-weight: 700; text-transform: uppercase; }
+    .units-grid { display: flex; flex-direction: column; gap: 26px; }
+    .unit-card { background: transparent; }
+    .unit-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 4px 2px 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .unit-card-title { display: flex; gap: 12px; align-items: flex-start; }
+    .unit-number { width: 38px; height: 38px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); color: var(--warning); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; flex-shrink: 0; }
+    .unit-card-header h3 { font-size: 1.3rem; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .unit-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 3px; }
+    .unit-meta { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+    .unit-priority { padding: 3px 9px; border-radius: 999px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .unit-priority.high { background: rgba(239,68,68,.16); color: #f87171; border: 1px solid rgba(239,68,68,.45); }
+    .unit-priority.medium { background: rgba(245,158,11,.14); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+    .unit-priority.low { background: rgba(34,197,94,.14); color: #4ade80; border: 1px solid rgba(34,197,94,.4); }
+    .expand-toggle { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; }
+    .unit-card.collapsed .unit-topics { display: none; }
+    .unit-card.collapsed .expand-icon { transform: rotate(-90deg); }
+    .expand-icon { transition: transform var(--transition); }
+    .unit-topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 1100px) { .unit-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .unit-topics { grid-template-columns: 1fr; } }
+    .topic-item { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 18px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--success); border-radius: 10px; text-decoration: none; color: var(--text); min-height: 62px; min-width: 0; }
+    .topic-item:hover { border-color: var(--border-light); background: var(--card-hover); }
+    .topic-item.prio-high { border-left-color: #ef4444; }
+    .topic-item.prio-medium { border-left-color: #f59e0b; }
+    .topic-item.prio-low { border-left-color: #22c55e; }
+    .topic-status { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--text-dim); }
+    .topic-status svg { width: 17px; height: 17px; }
+    .topic-status.understood { color: var(--success); }
+    .topic-status.practising, .topic-status.viewed { color: var(--warning); }
+    .topic-info { flex: 1; min-width: 0; }
+    .topic-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topic-desc { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .topic-badges { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .badge-prio { font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+    .badge-prio.high { background: rgba(239,68,68,.85); color: #fff; }
+    .badge-prio.medium { background: rgba(245,158,11,.9); color: #111; }
+    .badge-prio.low { background: rgba(34,197,94,.85); color: #062e12; }
+    .badge-viz { font-size: 0.7rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: rgba(34,197,94,.14); color: #4ade80; border: 1px solid rgba(34,197,94,.4); font-family: var(--font-mono); }
+    .empty-state { text-align: center; padding: 48px 24px; color: var(--text-muted); }
+    .mycode-cta { background: linear-gradient(135deg, rgba(59,130,246,.14), rgba(168,85,247,.14)); border: 1px solid rgba(129,140,248,.45); border-radius: var(--radius); padding: 22px; text-align: center; margin-top: 28px; }
+    .mycode-cta h3 { margin-bottom: 6px; } .mycode-cta p { color: var(--text-muted); margin-bottom: 14px; }
+    @media (max-width: 860px) {
+      .home-sidebar { display: none; }
+      .home-main { padding: 14px 14px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="home-shell">
+    <aside class="home-sidebar">
+      <a class="brand" href="index.html"><span class="dot">◉</span> DSA Learning</a>
+      <div class="side-label">Explore</div>
+      <a class="side-link active" href="index.html">▦ Animated Topics <span class="side-count" id="navTotalCount"></span></a>
+      <a class="side-link" href="lesson.html?topic=bubble-sort">▶ Start with Bubble Sort</a>
+      <a class="side-link" href="mycode.html">⌨ My Code — run your Java/Python</a>
+      <div class="side-label">Syllabus Units</div>
+      <nav id="unitNav"></nav>
+      <p class="side-note">Built only from your Java DSA syllabus (13 units). No login, no ads — just step-by-step visualization.</p>
+    </aside>
+
+    <div class="home-main">
+      <div class="top-stats" aria-label="Stats">
+        <span>Total:<b class="stat-done" id="statTotal">0</b></span>
+        <span>| High:<b class="stat-high" id="statHigh">0</b></span>
+        <span>| Medium:<b class="stat-med" id="statMedium">0</b></span>
+        <span>| Low:<b class="stat-low" id="statLow">0</b></span>
+        <span>| Understood:<b class="stat-done" id="statCompleted">0</b></span>
+        <span>| In Progress:<b id="statInProgress">0</b></span>
+        <span>| Completion:<b id="statProgress">0%</b></span>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px;">
+        <div class="search-container">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="19" height="19"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" class="search-input" id="searchInput" placeholder="Search topic name... (e.g. binary search, kadane, heap)" aria-label="Search topics">
+          <div class="search-results" id="searchResults" role="listbox"></div>
+        </div>
+        <nav class="nav-tabs" id="navTabs" role="tablist" style="margin-bottom:0;">
+          <button class="nav-tab active" data-tab="all" role="tab" aria-selected="true">All</button>
+          <button class="nav-tab" data-tab="high" role="tab" aria-selected="false">● HIGH Only</button>
+          <button class="nav-tab" data-tab="medium" role="tab" aria-selected="false">● HIGH + MEDIUM</button>
+          <button class="nav-tab" data-tab="low" role="tab" aria-selected="false">● LOW Only</button>
+          <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">My Progress</button>
+        </nav>
+      </div>
+
+      <div class="units-grid" id="unitsGrid"></div>
+
+      <div class="empty-state" id="emptyState" style="display: none;">
+        <h3>No topics found</h3>
+        <p>Try a different search term or filter</p>
+      </div>
+
+      <div class="mycode-cta">
+        <h3>💻 Try Your Own Code</h3>
+        <p>Paste your Python code and watch the same step-by-step visualization run on it</p>
+        <a href="mycode.html" class="btn btn-primary">Open My Code Page</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/home.js?v=20241222_3"></script>
+</body>
+</html>
