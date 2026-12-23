@@ -353,6 +353,8 @@ const KEYWORD_NOTES = [
   [/call stack|stack frame/i, 'stack frame = one method call’s local variables, removed on return'],
   [/start\(\)/i, 'start() begins a new thread; run() is the job that thread executes'],
   [/file|path/i, 'Path = a file’s address; Files.* does the actual file work'],
+  [/method/i, 'method = a job every object can do; calling s.display() runs it for that one object'],
+  [/\bclass\b|\bobject\b/i, 'class = a blueprint; object = one real thing made from it with new'],
 ];
 
 function keywordNoteFor(text) {

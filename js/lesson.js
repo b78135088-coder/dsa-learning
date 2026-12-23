@@ -5945,6 +5945,7 @@ async function init() {
     finalMessage: $('#finalMessage'),
     whyBody: $('#whyBody'),
     leetcodeBody: $('#leetcodeBody'),
+    codePartIntro: $('#codePartIntro'),
     leetcodePanel: $('#leetcodePanel'),
     topicSelect: $('#topicSelect'),
     phaseChip: $('#phaseChip'),
@@ -6892,6 +6893,79 @@ const CODE_KEY_OVERRIDES = {
   'matrix-traversal': 'matrixTraversal', 'big-o-basics': 'bigOBasics', 'amortized-analysis': 'amortizedAnalysis',
   'merge-intervals': 'intervalScheduling'
 };
+// One-line keyword meaning note + a try-it-on-LeetCode link at the top of the
+// code box (text only, same as Programming — the voice never defines keywords).
+const DSA_KEYWORD_NOTES = [
+  [/amortized|average/i, 'amortized = average cost is small, even if one operation occasionally costs more'],
+  [/prefix sum/i, 'prefix sum = a running total list: sum of any range = prefix[end] − prefix[start]'],
+  [/sliding window/i, 'sliding window = keep a movable segment [left..right] and slide it instead of restarting'],
+  [/two pointers/i, 'two pointers = two markers moving toward/away from each other instead of nested loops'],
+  [/binary search/i, 'binary search = repeatedly halve the search range — log n steps'],
+  [/monotonic/i, 'monotonic stack = a stack kept in increasing/decreasing order to find “next greater” items'],
+  [/recursion|recursive/i, 'recursion = a function calling itself on a smaller input until a base case stops it'],
+  [/memoization/i, 'memoization = cache answers in a notebook so each sub-problem is solved once'],
+  [/tabulation/i, 'tabulation = fill the DP table bottom-up with a loop, no recursion'],
+  [/knapsack/i, 'knapsack = choose items under a weight limit to maximize value (here disguised as subset-sum)'],
+  [/greedy/i, 'greedy = always take the locally best choice now'],
+  [/topolog/i, 'topological order = tasks listed so every prerequisite comes before the task that needs it'],
+  [/dijkstra/i, 'Dijkstra = always settle the closest unvisited node next (priority queue)'],
+  [/bellman/i, 'Bellman-Ford = relax every edge again and again; tolerates negative weights'],
+  [/disjoint|union-find|union find/i, 'DSU = groups that merge (union) and find their leader fast, with path compression'],
+  [/minimum spanning|mst/i, 'MST = cheapest set of edges connecting everyone, with no cycles'],
+  [/trie/i, 'trie = a tree of characters sharing prefixes, for fast string search'],
+  [/segment tree/i, 'segment tree = a binary tree over ranges for fast range queries + updates'],
+  [/fenwick|binary indexed/i, 'Fenwick (BIT) = a compact tree for prefix sums with point updates'],
+  [/heap|priority queue/i, 'heap = smallest (or largest) always on top, O(log n) insert/remove'],
+  [/hash/i, 'hash map = key → value lookup in near-constant time (the value’s address from its key)'],
+  [/kadane/i, "Kadane's = keep the best sum ending here: extend if positive, restart if negative"],
+  [/backtrack/i, 'backtracking = choose → explore → undo, like walking a maze and backtracking at dead ends'],
+  [/dynamic programming|\bdp\b/i, 'DP = overlapping sub-problems solved once and reused (memoization / tabulation)'],
+  [/sieve/i, 'sieve = cross out multiples of each prime to mark all primes up to n'],
+  [/gcd/i, 'gcd = greatest common divisor — Euclid: gcd(a,b) = gcd(b, a mod b)'],
+  [/modular|modulo/i, 'modular = wrap-around arithmetic on a clock — results stay below the modulus'],
+  [/bitwise|bit manipulation|xor/i, 'bit tricks = XOR cancels pairs; bits(n) builds from bits(n without lowest set bit)'],
+  [/big-o|complexity/i, 'Big O = how work grows when input grows (constant < log n < n < n log n < n²)'],
+  [/deque/i, 'deque = a queue you can add/remove from both ends'],
+  [/queue/i, 'queue = first in, first out — a line at a counter'],
+  [/stack/i, 'stack = last in, first out — a pile of plates'],
+  [/bfs|breadth/i, 'BFS = explore level by level from the start (queue)'],
+  [/dfs|depth/i, 'DFS = go deep first, backtrack when stuck (stack/recursion)'],
+  [/binary tree|tree traversal|inorder|preorder|postorder/i, 'traversals = visiting every node in a fixed order (pre / in / post / level)'],
+  [/binary search tree|\bbst\b/i, 'BST = smaller goes left, bigger goes right — search halves the tree each step'],
+  [/lca|lowest common ancestor/i, 'LCA = the deepest node that is an ancestor of both given nodes'],
+  [/\bsort\b|sorting/i, 'sorting = arranging items in order — bubble sort swaps neighbouring out-of-order pairs until a full pass makes no swaps'],
+  [/linked list/i, 'linked list = nodes joined by pointers (head → node → node → null); no index — you walk .next to travel'],
+  [/array/i, 'array = values stored side by side; the index (0, 1, 2…) tells you the position'],
+  [/string/i, 'string = a sequence of characters; s[i] is the character at position i'],
+  [/subarray|substring/i, 'subarray/substring = one continuous stretch inside the array/string — never skip a middle element'],
+  [/graph/i, 'graph = nodes (vertices) joined by edges; an adjacency list stores each node’s neighbours'],
+  [/matrix|grid/i, 'matrix/grid = values in rows and columns; cell (r, c) is row r, column c'],
+  [/\btree\b/i, 'tree = nodes where each node points to children below it; the top node is the root'],
+];
+
+function dsaKeywordNoteFor(slug, title, timeTxt) {
+  const hay = [title || '', timeTxt || ''].join(' ');
+  for (const [re, note] of DSA_KEYWORD_NOTES) {
+    if (re.test(hay)) return note;
+  }
+  return '';
+}
+
+function renderCodeIntro(slug) {
+  const el = els.codePartIntro;
+  if (!el) return;
+  const entry = LEETCODE_PRACTICE[slug];
+  const probs = (entry && entry.problems) || [];
+  if (!probs.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  const p = probs[0];
+  const timeTxt = els.timeComplexity ? els.timeComplexity.textContent : '';
+  const kw = dsaKeywordNoteFor(slug, currentTopic ? currentTopic.title : '', timeTxt);
+  el.style.display = 'block';
+  el.innerHTML =
+    (kw ? '<span style="display:block;margin-bottom:4px;">🏷️ <b>' + escapeHtml(kw) + '</b></span>' : '') +
+    '<span style="color:var(--text);">🔗 Your turn — try this topic on LeetCode: <a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700;">#' + p.n + ' ' + escapeHtml(p.t) + ' ↗</a> (full Easy→Hard list below)</span>';
+}
+
 function codeKeyForSlug(slug) {
   if (CODE_KEY_OVERRIDES[slug]) return CODE_KEY_OVERRIDES[slug];
   const camel = slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -6987,6 +7061,7 @@ function updateComplexityPanel(slug) {
   if (c.inPlace) badges += '<span class="badge" style="background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 4px;">In-Place</span>';
   els.algoProperties.innerHTML = badges || '<span style="color: var(--text-muted);">—</span>';
   if (els.complexityExplain) els.complexityExplain.innerHTML = explainComplexity(slug, c.time, c.space);
+  renderCodeIntro(slug);
 }
 
 // Plain-words explanation of Time/Space for anyone new to Big O:
