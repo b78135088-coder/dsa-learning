@@ -9,11 +9,13 @@ import { AnimationPlayer } from './player.js?v=20241223_21';
 import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_8';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
+import { PROGRAMMING_CODE_PARTS } from './programming-parts.js?v=20241223_1';
 import { PROGRAMMING_PRACTICE } from './leetcode-data.js?v=20241223_1';
 
 let els = {};
 let currentLang = 'java';
 let currentSlug = null;
+let currentCodePart = 'final'; // 0..n-1 = learn-in-parts stage, 'final' = complete lesson code
 let player = null;
 let allVarNames = [];
 let voiceOn = (() => { try { return localStorage.getItem('dsa_voice') !== 'off'; } catch { return true; } })();
@@ -289,11 +291,56 @@ function highlightCodeLine(lineNumbers) {
   }
 }
 
+function getCodeParts(slug, lang) {
+  const entry = PROGRAMMING_CODE_PARTS[slug];
+  const list = entry && entry[lang];
+  return Array.isArray(list) ? list : [];
+}
+
 function renderCode() {
   const entry = entryBySlug(currentSlug);
-  const code = entry.lesson[currentLang] || entry.lesson.java || '';
+  const lesson = entry.lesson;
+  const parts = getCodeParts(lesson.slug, currentLang);
+  const javaParts = getCodeParts(lesson.slug, 'java');
+  const partBar = els.codePartBar;
+  const introEl = els.codePartIntro;
+  let code = lesson[currentLang] || lesson.java || '';
+  if (parts.length) {
+    const isFinal = currentCodePart === 'final' || currentCodePart >= parts.length;
+    let introText;
+    if (!isFinal) {
+      code = parts[currentCodePart].code;
+      introText = parts[currentCodePart].concept;
+    } else {
+      introText = 'Final code — everything combined in one place. Press Play to trace it step by step with the voice.';
+    }
+    if (partBar) {
+      partBar.style.display = 'flex';
+      partBar.innerHTML =
+        parts.map((p, i) => '<button type="button" class="btn ' + (!isFinal && i === currentCodePart ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="' + i + '">' + escapeHtml(p.title) + '</button>').join('') +
+        '<button type="button" class="btn ' + (isFinal ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="final">★ Final code</button>';
+    }
+    if (introEl) { introEl.style.display = introText ? 'block' : 'none'; introEl.textContent = introText; }
+  } else {
+    if (partBar) { partBar.style.display = 'none'; partBar.innerHTML = ''; }
+    if (introEl) {
+      if (javaParts.length && currentLang !== 'java') {
+        introEl.style.display = 'block';
+        introEl.innerHTML = '💡 This lesson’s learn-in-parts ladder is in the <b>Java</b> tab (this syllabus starts in Java) — switch to Java to build up step by step. Below is the final code in ' + escapeHtml(currentLang) + '.';
+      } else {
+        introEl.style.display = 'none';
+        introEl.textContent = '';
+      }
+    }
+  }
   els.codeContent.innerHTML = highlightCode(code, currentLang);
   els.codeEditor.scrollTop = 0;
+}
+
+function setCodePart(part) {
+  currentCodePart = part;
+  if (player && player.isPlaying) player.pause();
+  renderCode();
 }
 
 // ---------------------------------------------------------------------------
@@ -441,13 +488,19 @@ function renderLesson(slug) {
 
   // Code + player
   if (els.languageSelect) els.languageSelect.value = currentLang;
+  // Start at the simplest part when this lesson/language has a ladder.
+  currentCodePart = getCodeParts(lesson.slug, currentLang).length ? 0 : 'final';
   renderCode();
 
   player = new AnimationPlayer({
     compressLimit: 24,
     onStepChange,
     voiceHoldFn: (state) => narrationActiveForState(state),
-    onPlay: () => updatePlayPauseButton(true),
+    onPlay: () => {
+      // Play always traces the final combined code (parts are for reading first).
+      if (currentCodePart !== 'final') { currentCodePart = 'final'; renderCode(); }
+      updatePlayPauseButton(true);
+    },
     onPause: () => updatePlayPauseButton(false),
     onComplete: () => updatePlayPauseButton(false),
     onReset: () => updatePlayPauseButton(false),
@@ -538,6 +591,8 @@ function init() {
     codePanel: $('#codePanel'),
     codeContent: $('#codeContent'),
     codeEditor: $('#codeEditor'),
+    codePartBar: $('#codePartBar'),
+    codePartIntro: $('#codePartIntro'),
     languageSelect: $('#languageSelect'),
     copyCodeBtn: $('#copyCodeBtn'),
     markUnderstoodBtn: $('#markUnderstoodBtn'),
@@ -581,6 +636,11 @@ function init() {
     const rect = els.progressContainer.getBoundingClientRect();
     const percent = (e.clientX - rect.left) / rect.width;
     player.goTo(Math.min(Math.floor(percent * player.steps.length), player.steps.length - 1));
+  });
+  els.codePartBar?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-part]');
+    if (!btn) return;
+    setCodePart(btn.dataset.part === 'final' ? 'final' : parseInt(btn.dataset.part, 10));
   });
   els.languageSelect?.addEventListener('change', (e) => {
     currentLang = e.target.value;
