@@ -7,7 +7,7 @@
  */
 import { AnimationPlayer } from './player.js?v=20241223_19';
 import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor } from './common.js?v=20241223_2';
-import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_3';
+import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 
 let els = {};
@@ -149,7 +149,7 @@ function renderStages(step, currentStep, totalSteps) {
     const icon = i < cur ? '✓' : (i + 1);
     return (i ? '<span class="stage-sep">›</span>' : '') + '<span class="' + cls + '">' + icon + ' ' + escapeHtml(s) + '</span>';
   }).join('');
-  if (els.phaseChip) els.phaseChip.textContent = stages[cur];
+  if (els.phaseChip) els.phaseChip.textContent = 'Stage: ' + stages[cur];
 }
 
 function renderMessage(step) {

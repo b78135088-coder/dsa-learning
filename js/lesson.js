@@ -6095,6 +6095,291 @@ const TUTOR_NOTES = {
     why: `Hash maps answer "is this exact word stored" but not "which stored words start with this prefix" — autocomplete, spell-check, IP routing all need prefix questions fast. A trie answers prefix queries in O(length of prefix).`,
     what: `Each node holds child links per character; a word is the path from the root spelling it, with an end-of-word flag. Insert/search walk one node per character — cost depends on word length, not on how many words are stored.`,
     when: `Use for autocomplete, prefix search, and dictionary problems. Memory is the trade-off: many nodes for large dictionaries — compressed tries (radix trees) fix that.`
+  },
+  'big-o-basics': {
+    why: `Two programs can both give correct answers, but one finishes in 1 second and the other takes 10 minutes on big data. You must know which one will survive big inputs before writing lots of code.`,
+    what: `Big O is a growth label. O(1) = same work always. O(n) = work grows straight with input (one pass). O(n squared) = grows very fast (nested loops). Example: 10 items vs 1000 items - O(n) does 100x work, O(n squared) does 10000x work.`,
+    when: `Use it to compare approaches before coding and to answer every interview's "time complexity?" question. Rule: drop constants and small terms, keep the fastest-growing part.`
+  },
+  'array-traversal': {
+    why: `Almost every array problem starts with visiting elements one by one. If this simple pass is not clear in your head, every bigger pattern (two pointers, sliding window, Kadane) will feel confusing later.`,
+    what: `Walk through the array from left to right with one loop, visiting each element exactly once. While walking you can print it, add it to a running total, or track the biggest value seen. One visit per element means O(n) time.`,
+    when: `Use it as the base step inside almost all array problems. Example: sum of [4, 1, 7] = walk: 4, then 4+1=5, then 5+7=12. Master this walk first.`
+  },
+  'amortized-analysis': {
+    why: `Growing lists copy everything when full, which looks expensive. But copying happens rarely (sizes 1, 2, 4, 8...), so charging the costly copy to all the cheap adds before it shows the true average picture.`,
+    what: `ArrayList doubles capacity when full. Total copying for n adds is 1+2+4+... < 2n. Divide by n adds: average cost per add is O(1), even though one unlucky add copies n elements. Worst single add is still O(n) - amortized is about the average over a sequence.`,
+    when: `Use it to explain why dynamic arrays, hash map resizing and stack multi-pop are "O(1) on average" in interviews. The word amortized always means: average over many operations, not every single one.`
+  },
+  'recursion-basics': {
+    why: `Some problems are defined in terms of smaller versions of themselves - factorial, trees, Fibonacci. Writing a loop for each is painful; recursion lets the problem's own structure become the code.`,
+    what: `A recursive function calls itself with a smaller input every time, until a base case stops it. Example factorial(4) = 4 * factorial(3) = 4 * 3 * factorial(2)... calls pile up on the call stack, then answers multiply back as calls return: 24.`,
+    when: `Use recursion for trees, backtracking, divide-and-conquer and DP. Always check two things: a base case exists, and every call moves closer to it - otherwise infinite recursion.`
+  },
+  'gcd-euclid': {
+    why: `You need GCD to simplify fractions, share items equally, and scale ratios. Trying every divisor from the top down is slow; Euclid found a shortcut using remainders that runs in a few steps.`,
+    what: `gcd(48, 18): 48 divided by 18 leaves remainder 12, so answer = gcd(18, 12). Then 18 by 12 leaves 6: gcd(12, 6). Then 12 by 6 leaves 0 - stop, GCD is 6. Each step the numbers shrink fast (logarithmic steps).`,
+    when: `Use it whenever "largest common divisor", LCM (a*b/gcd), or fraction reduction appears. The remainder trick - gcd(a,b) = gcd(b, a%b) - is the whole secret.`
+  },
+  'bit-operations': {
+    why: `Numbers inside the computer are bits (0s and 1s). Bit tricks solve some problems in one step instead of loops - checking even/odd, power of two, counting 1-bits, finding the single unique number.`,
+    what: `AND (&) keeps 1s present in both. OR (|) keeps 1s in either. XOR (^) keeps 1s that differ. Example: 12 (1100) AND 10 (1010) = 8 (1000). n & (n-1) clears the lowest 1-bit - if it becomes 0, n was a power of two.`,
+    when: `Use for odd/even checks, power-of-two tests, set-bit counting and XOR puzzles (x^x cancels to 0). Interviewers love one-line bit answers - learn the 5-6 standard tricks.`
+  },
+  'sieve-eratosthenes': {
+    why: `Checking every number for primeness one by one is slow when you need ALL primes up to a big limit (like primes up to 1 million for a sieve-based problem).`,
+    what: `Write numbers 2..n in a list, all marked "maybe prime". Take the first unmarked number (2) and cross out all its multiples (4, 6, 8...). Next unmarked is 3 - cross out 6, 9, 12... Numbers never crossed out are prime. Crossing out is much less work than testing each number fully.`,
+    when: `Use to generate all primes up to n quickly. Time is about O(n log log n) - nearly linear - which is why it beats per-number prime testing for bulk prime lists.`
+  },
+  'modular-arithmetic': {
+    why: `Answers can become astronomically huge (factorials, powers). Computers overflow and slow down. Keeping only remainders makes numbers tiny and safe - this is how coding platforms and cryptography handle big calculations.`,
+    what: `Modulo = remainder after division. Rules: you may add/multiply remainders separately: (a*b) mod m = ((a mod m) * (b mod m)) mod m. Example: 7^3 mod 5: 7 mod 5 = 2, 2^2=4, 4*2=8, 8 mod 5 = 3. Fast power also squares and reduces each step.`,
+    when: `Use whenever the problem says "answer modulo 10^9+7". It appears in combinatorics (nCr), fast exponentiation and hashing. Always reduce at every step.`
+  },
+  'prefix-sums': {
+    why: `Many questions ask the same thing again and again: "what is the total of this part of the array?" Scores, money, marks - part-totals are asked everywhere. Adding the part every time from scratch is slow, like walking from home every time you want to know today's total steps.`,
+    what: `First make a running-total list called prefix. Start with 0. For arr = [2, 3, 5, 4] the prefix list is [0, 2, 5, 10, 14] - prefix[i] means total of the first i elements. Now sum of arr[1..3] (elements 3,5,4) is just prefix[4] - prefix[1] = 14 - 2 = 12. Two numbers, one subtraction, no loop!`,
+    when: `Use it for range-sum questions ("sum from position l to r" many times) and subarray problems. One weakness to remember: changing one value (point update) breaks it - Fenwick trees fix that later. Preprocess once O(n), answer each query O(1).`
+  },
+  'two-pointers': {
+    why: `Many problems need comparing pairs from both ends of a sorted array. Checking every pair is O(n squared); two pointers solves it in one walk because sorted order tells you exactly which side to move.`,
+    what: `Put left at the start, right at the end. Look at their sum. Too small? Move left right (bigger partner needed). Too big? Move right left. Example [2,7,11,15] target 9: 2+15=17 too big, move right; 2+11=13 too big, move right; 2+7=9 found. Both pointers only move forward: O(n).`,
+    when: `Use for two-sum in sorted arrays, reverse-in-place, removing duplicates, container-with-most-water, and palindrome checks. Rule: it works when moving a pointer predictably improves the answer - usually because the array is sorted.`
+  }
+  ,
+  'move-zeroes': {
+    why: `The task "push all zeroes to the end, keep order of other numbers" comes up everywhere (cleaning data). Sorting would destroy order and cost O(n log n) - a single pass with two pointers does it in one walk.`,
+    what: `Keep a write pointer at the position where the next non-zero should go. Walk left to right: whenever you see a non-zero, place it at the write pointer and move right pointer. Zeroes get filled at the end automatically. Example [0,1,0,3,12] becomes [1,3,12,0,0] in one pass.`,
+    when: `Use for stable partition problems (non-zeroes first, remove duplicates sorted, flags partition). Memory O(1) - same array, no copy.`
+  },
+  'kadane': {
+    why: `Finding the best-running stretch of a journey (maximum subarray sum) by checking every stretch is O(n squared). Kadane notices you only need to keep the best ending at the current position.`,
+    what: `Walk once keeping two numbers: bestEndingHere (best sum of a subarray ending exactly here) and bestSoFar (best anywhere). At each number x: bestEndingHere = max(x, bestEndingHere + x) - either start fresh at x or extend yesterday's stretch. Example [-2,1,-3,4,-1,2,1] gives best 6 from [4,-1,2,1].`,
+    when: `Use for maximum subarray sum/coins/profit variants. It is really tiny DP: remember only the previous answer. Watch out: all-negative arrays - answer is the largest (least negative) single element.`
+  },
+  'sliding-window': {
+    why: `Questions about every group of k consecutive items (best 3-day average, longest stretch without repeats) waste time if you re-add each group from zero. The window slides: neighbours share most elements.`,
+    what: `Keep a window (a moving group). Slide it one step: remove the element leaving on the left, add the new element entering on the right - update the answer in O(1). Example [2,1,5,1,3,2] with k=3: windows sum 8, 7, 9, 6 - maximum is 9, found in one walk.`,
+    when: `Use for fixed-size window problems directly; for variable windows, expand right and shrink left while the condition breaks. One pass O(n) instead of O(n*k).`
+  },
+  'matrix-traversal': {
+    why: `Grids (images, game boards, tables) must be visited cell by cell. Wrong loop order or wrong bounds causes crashes or skipped cells - the pattern must become automatic before harder grid DP.`,
+    what: `Two nested loops: outer loop picks the row, inner loop picks the column. Visit order is row-major: row 0 left-to-right, then row 1, and so on. Total visits = rows x columns. Example [[1,2],[3,4]] visits 1,2,3,4. Diagonal cells are where row equals column.`,
+    when: `Use as the base for every grid problem (search, spirals, DP). Always bound the inner loop by that row's length - jagged matrices have different row sizes.`
+  },
+  'hash-map-basics': {
+    why: `Arrays are great when you search by position, terrible when you search by value (checking every slot). Real programs constantly ask "have I seen this key before, and what value goes with it?" - a hash map answers in about one step.`,
+    what: `A hash map (dictionary) stores key -> value pairs. It turns the key into a bucket number (hash), jumps straight to that bucket, and compares keys there. Average cost of put/get is O(1) - like a superhero register book instead of reading every page. Collisions (two keys, same bucket) are handled internally.`,
+    when: `Use for frequency counting, two-sum complements, caches, and any "seen before?" lookup. Caveat: iteration order is not guaranteed in hash maps - use TreeMap when sorted order matters.`
+  },
+  'longest-consecutive': {
+    why: `Sorting to find the longest run of consecutive numbers costs O(n log n). But consecutive means x+1, x+2... - with a hash set you can extend runs in O(1) per number without sorting.`,
+    what: `Put all numbers in a HashSet. For each number x, only start counting if x-1 is NOT in the set (x is the start of a run). Then walk x+1, x+2... counting length while present. Track the maximum run. Each number is visited about twice: O(n).`,
+    when: `Use for longest consecutive sequence and similar "run detection" problems. The start-check (x-1 absent) is the key trick that avoids recounting inside runs.`
+  },
+  'binary-search': {
+    why: `Linear search checks every element - a million elements means up to a million checks. Sorted data lets you throw away half the candidates with every single comparison.`,
+    what: `Look at the middle element. Target bigger? Discard the left half. Target smaller? Discard the right half. Equal? Found. Example [1,3,5,7,9,11,13] target 7: middle is 7 - found in 1 step. A million elements need only about 20 steps because the range halves each time.`,
+    when: `Use only on sorted data. It also powers lower/upper bounds, rotated search, and binary-search-on-answer. Remember: unsorted input silently gives wrong answers.`
+  },
+  'lower-upper-bounds': {
+    why: `Normal binary search stops at any match, but duplicates ask harder questions: first position where value >= target (lower bound) and first position where value > target (upper bound). Insertion points and occurrence counts both come from these.`,
+    what: `Lower bound: binary search that keeps the best candidate and always moves left when arr[mid] >= target, right otherwise - it lands on the first >= target. Upper bound is the same with > instead of >= - lands just after the last occurrence. Count of target = upper - lower.`,
+    when: `Use for first/last occurrence, insertion position, and range-of-equal-values problems. Interviewers probe exactly the >= vs > difference - say it out loud while coding.`
+  },
+  'first-last-occurrence': {
+    why: `Normal binary search finds any one match, but duplicates need the full span: first index, last index, and how many times the value occurs. A linear scan for a million elements is too slow when data is sorted.`,
+    what: `Run two binary searches. First finds the lower bound (first position >= target) - if that element equals target, it is the first occurrence. Second finds the upper bound (first position > target) minus 1 - the last occurrence. Example [1,2,4,4,4,5,6], target 4: first=2, last=4, count=3. Two halvings: O(log n).`,
+    when: `Use whenever duplicates exist in sorted data and you need the range or count. Absent target: report -1 style (first/last invalid) - check bounds before accessing.`
+  },
+  'rotated-array-search': {
+    why: `A rotated sorted array (like [4,5,6,7,0,1,2]) breaks plain binary search because the middle alone does not tell you which side holds the target. Linear scan is O(n) - too slow for big sorted data.`,
+    what: `At each step one half is always properly sorted. Check: if arr[mid] >= arr[lo], the left half is sorted - target inside [arr[lo], arr[mid])? go left, else go right. Otherwise the right half is sorted - use the mirror test. Half the candidates still die each step: O(log n).`,
+    when: `Use for rotated sorted arrays (also with duplicates - then shrink the ambiguous lo). The sorted-half check is the whole trick; say it out loud in interviews.`
+  }
+  ,
+  'binary-search-answer': {
+    why: `Some answers are numbers (smallest capacity that works, minimum days needed) where checking a guess is easy but computing the answer directly is hard. Trying every guess from 1 upward is far too slow.`,
+    what: `Treat the answer itself as a sorted range and binary search it. Guess the middle value, run a feasibility check ("can we finish within x days?"). If yes, try smaller; if no, try bigger. Example: smallest ship capacity for packages in 5 days - check capacity mid, halve the range each time. About log(range) checks.`,
+    when: `Use whenever the predicate is monotonic: once x works, every bigger x also works. Interview problems: book allocation, aggressive cows, koko eating bananas, minimum days for bouquets.`
+  },
+  'bubble-sort': {
+    why: `Sorting is needed before searching, merging and almost every real task (leaderboards, reports). Bubble sort is the simplest sorting idea to learn first: compare neighbours, swap if wrong order, repeat.`,
+    what: `Walk through the array comparing each pair of neighbours. If left is bigger, swap them. After one full pass, the biggest remaining number "bubbles" to the end. Repeat passes on the shrinking unsorted part. Example [5,2,9,1]: pass 1 swaps to [2,5,1,9] - 9 is fixed at the end. Worst case O(n squared), but already-sorted input stops after one pass (swapped flag).`,
+    when: `Use bubble sort only to LEARN sorting basics - never in real code (use Arrays.sort). Its early-exit idea (if nothing swapped, already sorted) is still a useful trick inside other algorithms.`
+  },
+  'insertion-sort': {
+    why: `Some data arrives almost sorted (mostly sorted logs, typing in a sorted list). Bubble sort wastes passes; insertion sort sorts each new element into its place like playing cards in your hand - nearly free when data is already nearly sorted.`,
+    what: `Keep the left part sorted. Take the next element (key) and shift bigger elements one step right until you find key's correct slot, then place it. Example [5,2,9,1]: take 2, shift 5 right, place 2 first -> [2,5,9,1]; take 1, shift 9,5,2 right, place first -> [1,2,5,9]. Best case (sorted) O(n), worst O(n squared).`,
+    when: `Use for tiny or nearly-sorted data - this is exactly why TimSort (Python/Java sort) uses insertion sort for small runs inside merge sort.`
+  },
+  'merge-sort': {
+    why: `Bubble/insertion degrade to O(n squared) on big data - a million elements means a trillion steps. Merge sort guarantees O(n log n) always, by divide and conquer.`,
+    what: `Split the array in half again and again until pieces have 1 element (already sorted). Then merge pairs of sorted halves: walk both with two fingers, always taking the smaller front element into a temp array. Example [38,27,43,3] splits to [38,27] and [43,3], sorts to [27,38] and [3,43], merges to [3,27,38,43].`,
+    when: `Use when guaranteed speed and stability matter (external sorting, linked lists). Cost: O(n) extra space for the merge buffer. It is the model for every divide-and-conquer solution.`
+  },
+  'quick-sort': {
+    why: `Merge sort needs extra space. Quick sort sorts mostly in-place by choosing a pivot and partitioning around it - in practice the fastest general-purpose sort, used inside most standard libraries' ancestors.`,
+    what: `Pick a pivot (say last element). Partition: move all smaller elements left of it and bigger right - pivot lands in its final sorted place. Recurse on both sides separately. Example [10,7,8,9,1,5] pivot 5: smaller [1] left, bigger right, pivot fixed in middle, sort each side. Average O(n log n), worst O(n squared) if pivots are always extreme (sorted input + last-element pivot).`,
+    when: `Use the idea for partition-based problems (k-th smallest via quickselect). In real code always use the library sort; in interviews, quick sort explains partitioning, recursion depth and worst-case awareness.`
+  },
+  'merge-intervals': {
+    why: `Calendars, bookings and busy-time calculations give overlapping time ranges that must be merged into clean blocks. Checking every pair for overlap is slow and error-prone.`,
+    what: `Sort intervals by start time first. Then sweep once keeping a "current" merged interval: if the next interval overlaps it, extend current's end; otherwise save current and start a new one. Example [[1,3],[2,6],[8,10]] sorted stays same; [1,3] and [2,6] overlap -> merged [1,6]; [8,10] separate. Sorting dominates: O(n log n).`,
+    when: `Use for merging busy times, booking calendars, and as step 1 of meeting-rooms questions. The sort-first-sweep-once pattern solves most interval problems.`
+  },
+  'backtracking-basics': {
+    why: `Many puzzles need trying combinations systematically - subsets, permutations, Sudoku, N-Queens. Brute force by hand misses cases; backtracking explores every branch but prunes dead ends early because it undoes wrong choices instantly.`,
+    what: `Three beats repeat: CHOOSE a next option, EXPLORE deeper with it, then UN-CHOOSE (undo) and try the next option at this level. A base case (complete solution found / no choices left) records the answer. Think maze-walking: take a path, hit a wall, back up to the last turning, try the other way.`,
+    when: `Use whenever the problem asks to generate ALL solutions (subsets, permutations, combinations, Sudoku, N-Queens). Stop condition and undo step are the two parts beginners forget - both are mandatory.`
+  },
+  'subsets': {
+    why: `Choosing any group from items (possible teams, test cases, power sets) needs every combination listed, not just one answer. With n items there are 2^n subsets - trying random picks will miss some and repeat others.`,
+    what: `Walk the list deciding in or out for each item (include/exclude recursion), recording the current selection at every leaf. Or iterative doubling: start with [[]], for each new item duplicate every existing subset with the item added. Example [1,2,3] gives 8 subsets: [], [1], [2], [3], [1,2], [1,3], [2,3], [1,2,3].`,
+    when: `Use for power-set generation and as the skeleton for subset-sum style problems. Warn yourself: 2^n explodes - n=25 is already 33 million subsets.`
+  },
+  'combinations': {
+    why: `Choosing k items from n (team of 3 from 10) - order does not matter, so permutations overcount massively. Combinations generate each choice set exactly once, in sorted order.`,
+    what: `Backtrack choosing the next item at or after the current index, recursing until k items are picked, then record and undo. The start-index rule (next pick > previous pick) guarantees no duplicates and no reorderings of the same set. Example choose 2 from [1,2,3]: [1,2], [1,3], [2,3] - only 3, not 6.`,
+    when: `Use for "choose k" problems where order is irrelevant (combination sum, subsets of fixed size). Total count is C(n,k) - far smaller than permutations P(n,k) = n!/(n-k)!.`
+  },
+  'combination-sum': {
+    why: `Finding combinations that add up to a target (coin-like combinations of candidates) by trying everything repeats work and duplicates answers in different orders. Backtracking with pruning explores only valid paths.`,
+    what: `Sort candidates. Recursively pick a candidate at index i (reuse allowed: stay at same i), subtract it from remaining target, recurse; when target hits 0 record the combination. Undo and try next candidate. The index rule keeps combinations unique and sorted. Example candidates [2,3,6,7], target 7: [2,2,3] and [7].`,
+    when: `Use for target-sum combination generation (unbounded reuse) and subset-sum variants. Prune hard: if candidate > remaining target, smaller-index branches deeper will only get worse after sorting.`
+  }
+  ,
+  'word-search': {
+    why: `Word puzzles (board games, dictionary checks on a grid) need to find a word in every direction from every cell. Trying straight lines only misses bent paths - DFS explores all paths systematically.`,
+    what: `For each cell matching the word's first letter, run DFS: try to extend to neighbours matching the next letter, in all 4 directions. Mark the cell visited on the current path (so you cannot reuse it), recurse, then unmark (backtrack). Example word "ABCCED" on a board - DFS walks A->B->C->C checking letters step by step.`,
+    when: `Use for grid word search and path existence problems. The mark/unmark pair is essential: forgetting to unmark makes later paths incorrectly blocked.`
+  },
+  'singly-linked-list': {
+    why: `Arrays waste memory when size is unknown and shifting elements is costly. Linked lists grow node by node and insert/delete in O(1) at a known position - the data structure behind queues, stacks and LRU caches.`,
+    what: `Each node stores one value and one next pointer to the following node. The head pointer is your entry. Example list 1->2->3: head points to node(1), its next to node(2), its next to node(3), whose next is null (end). Traverse by following next pointers; insert/delete rewires pointers. No random access - reaching node 100 means walking 100 steps.`,
+    when: `Use when size changes constantly and order matters but index access does not. Know the trade-off cold: O(1) insert/delete at known node vs O(n) search/access.`
+  },
+  'list-reverse': {
+    why: `Reversing a linked list seems simple until pointers get tangled: rewire one link wrongly and the rest of the list is lost forever. It is THE pointer-manipulation drill every linked-list problem builds on.`,
+    what: `Keep three pointers: prev=null, curr=head, next. For each node: save next = curr.next FIRST (do not lose the rest), flip curr.next = prev, then advance prev=curr and curr=saved next. Example 1->2->3 becomes 3->2->1; prev ends as the new head. Forgetting to save next is the classic disaster.`,
+    when: `Use for reversing lists, palindrome checks (reverse second half), and every pointer-rewiring problem. State the save-next step out loud in interviews - it proves you will not lose the list.`
+  },
+  'cycle-detection': {
+    why: `A linked list with a cycle loops forever - any naive traversal hangs. Detecting the loop (and where the whole list ends) is essential before processing unknown lists, and it teaches the tortoise-hare trick reused everywhere.`,
+    what: `Floyd's tortoise and hare: slow moves 1 step, fast moves 2 steps. No cycle: fast reaches null quickly. With a cycle: fast gains one step per round inside the loop and must land exactly on slow - they meet. Example cycle 1->2->3->4->2: hare laps tortoise inside the loop within a few rounds.`,
+    when: `Use for cycle detection in linked lists and happy-number style problems. O(n) time, O(1) space - no visited set needed. To find cycle START, restart one pointer from head and move both by 1 until they meet.`
+  },
+  'longest-substring': {
+    why: `Finding the longest stretch of a string without repeated characters by checking every substring is O(n cubed)-ish. The variable sliding window grows and shrinks in one pass instead.`,
+    what: `Keep a window [left, right] with all distinct characters and a last-seen map. Expand right one char at a time; if that char already appears in the window, move left past its previous occurrence. Update the best length every step. Example "abcabcbb": window grows a-b-c (3), repeat a forces left jump, best stays 3.`,
+    when: `Use for longest substring without repeats and at-most-k-distinct variants. The last-seen index map (not just a set) is what makes the left-jump O(1).`
+  },
+  'balanced-parentheses': {
+    why: `Matching brackets correctly (code editors, compilers, calculators) cannot be done by counting alone - "([)]" has balanced counts but wrong nesting. Order matters, which is exactly what a stack remembers.`,
+    what: `Scan left to right. Opening bracket? Push it. Closing bracket? Pop and check it matches the top - mismatch means unbalanced. At the end the stack must be empty. Example "({[]})": push (, {, [ then ] matches [, } matches {, ) matches ( - empty stack, balanced. "([)]" fails at ) because top is [.`,
+    when: `Use for bracket validation, expression parsing and undo systems - anywhere the LAST opened thing must close FIRST (LIFO). Counting characters is a trap; use the stack.`
+  },
+  'monotonic-stack': {
+    why: `Problems asking for next greater/smaller element by brute force rescan ahead for every element - O(n squared). A monotonic stack answers each element in amortized O(1) by remembering candidates in order.`,
+    what: `Keep a stack whose values stay decreasing (for next-greater). Sweep left to right: while the stack top is smaller than current, pop it - current is its next greater (smaller ones can never win later because current blocks them). Then push current. Example [2,1,4,3]: 4 pops 1 and 2 (both answer 4), 3's next greater is none (-1). Reverse sweep gives previous-greater.`,
+    when: `Use for next/previous greater/smaller, stock span, and histogram largest-rectangle. The invariant question to ask: "is my stack increasing or decreasing, and who gets popped by whom?"`
+  },
+  'sliding-window-max': {
+    why: `Finding the maximum of every window of size k by rescanning each window costs O(n*k). The maximum of a moving window only changes when the maximum leaves or a bigger element enters - a deque tracks exactly those candidates.`,
+    what: `Maintain a deque of indexes whose values are decreasing. Front of deque = current window maximum. When sliding: drop indexes that left the window (front), and from the back remove all smaller-or-equal values (they can never be max while current bigger element lives), then add the new index. Each index enters/leaves once: O(n).`,
+    when: `Use for sliding-window maximum/minimum in arrays and streams. The deque stores candidates, never all window elements - that size control is the whole trick.`
+  },
+  'binary-tree-traversals': {
+    why: `Trees store hierarchy (families, folders, org charts). Different questions need different visit orders: printing a family tree top-down, evaluating an expression tree, or reconstructing a tree from traversals.`,
+    what: `DFS visits depth-first with three orders. Preorder (root, left, right): copy a tree top-down. Inorder (left, root, right): for BSTs this yields sorted order. Postorder (left, right, root): safe deletion/evaluation bottom-up. Example tree 1(2,3): preorder 1,2,3; inorder 2,1,3; postorder 2,3,1. Recursion depth = tree height.`,
+    when: `Use preorder for copying/serialization, inorder for BST sorted output, postorder for deletion and expression evaluation. Naming the order (= where root is visited) answers most traversal questions.`
+  },
+  'level-order': {
+    why: `Some questions are per-level: widest level, level averages, zigzag printing, shortest path in unweighted trees. DFS jumps between levels; BFS with a queue naturally processes level by level.`,
+    what: `Enqueue the root. Repeatedly dequeue the front node, output it, enqueue its children at the back. Because a queue is FIFO, all of level d finishes before level d+1 starts. Example 1(2,3) with children: 1, then 2,3, then their children - perfect level order [1,2,3,4,5,6,7] for the sample tree. Record level size before draining to group by level.`,
+    when: `Use for level grouping, BFS shortest path (unweighted), and minimum depth. Queue space is O(w) for the widest level - state that cost in interviews.`
+  }
+  ,
+  'tree-height-diameter': {
+    why: `Tree height tells you recursion depth and balance; diameter (longest path between any two nodes) measures the tree's longest stretch — answers needed for balance checks, network latency and tree-shape questions.`,
+    what: `Height is a post-order recursion: height(null)=0, height(node)=1+max(height(left), height(right)). While computing heights bottom-up, at each node the candidate diameter through it is height(left)+height(right) - keep the maximum over all nodes. Example a balanced 7-node tree: height 3, diameter 4 edges (leaf -> root -> other leaf).`,
+    when: `Use for height, diameter, and balanced checks. Both are O(n) single post-order passes returning height upward while tracking the best diameter seen.`
+  },
+  'lca': {
+    why: `Finding the closest common ancestor (family-tree meeting point, org-chart manager, git merge base) by comparing root-to-node paths works but wastes time and space. The recursive version finds it in one walk.`,
+    what: `LCA(root,p,q): if root is p or q, return root. Recurse left and right. If both sides return non-null, this root is the meeting point - return it. If only one side found a target, return that side's answer upward unchanged. Example nodes under different subtrees of root: both sides non-null at root - root is the LCA.`,
+    when: `Use for lowest common ancestor in binary trees and BSTs (BST version stops earlier using ordering). The both-sides-non-null condition IS the algorithm - state it clearly.`
+  },
+  'bst-search-insert': {
+    why: `Unsrted arrays search in O(n). A Binary Search Tree keeps sorted order plus tree shape, so search/insert/delete take O(h) - logarithmic when balanced - because each comparison discards half the candidates.`,
+    what: `Rule: left subtree < node < right subtree, everywhere. Search: compare at root, go left if smaller, right if bigger, until found or null. Insert: walk the same path and attach as a leaf where null is found. Example inserting 8 into [5,3,9]: 8>5 go right, 8<9 go left - attach under 9. Skipped balance can degenerate to O(n) (sorted input = linked list shape).`,
+    when: `Use for ordered-set operations (search/insert/delete/min/max/predecessor). Know the degenerate worst case cold - it is why AVL/red-black balanced BSTs exist.`
+  },
+  'min-heap': {
+    why: `Repeatedly needing the smallest element (scheduling, Dijkstra, top-k) by sorting costs O(n log n) upfront and rescanning costs O(n) per extraction. A min-heap always keeps the minimum at the root for O(log n) updates.`,
+    what: `Store a complete binary tree in an array (children of i at 2i+1, 2i+2), keeping parent <= children everywhere. Insert appends at the end then sifts UP swapping with smaller parents. Extract-min removes root, moves last leaf to root, sifts DOWN swapping with smaller child. Peek-min is just the root: O(1).`,
+    when: `Use whenever the minimum/maximum must be extracted repeatedly while elements keep arriving: priority queues, Dijkstra, merge k sorted lists, kth largest.`
+  },
+  'max-heap': {
+    why: `Same need as min-heap but reversed: schedulers, largest-first processing and heap sort need the maximum instantly and repeatedly. Sorting once is wasteful when elements keep streaming in.`,
+    what: `Mirror image of min-heap: parent >= children everywhere, maximum at root (index 0). Insert sifts up while bigger than parent; extract-max sifts down while a child is bigger. Heap sort builds a max-heap then repeatedly extracts max to the end - O(n log n) sorting in place.`,
+    when: `Use for max-first queues and heap sort. In Java, PriorityQueue is a min-heap by default - pass a reverse comparator for max-heap behaviour.`
+  },
+  'heap-operations': {
+    why: `Insert, extract, peek and build-heap are the four operations every heap problem (priority queues, scheduling, Dijkstra, top-k) is assembled from. Confusing sift-up with sift-down is a common interview slip.`,
+    what: `Sift-UP (insert): new element starts at the last leaf, swaps upward while it outranks its parent - O(log n) levels. Sift-DOWN (extract): displaced root swaps with its stronger child until heap order holds - O(log n). Build-heap sifts down from the last parent upward: O(n) total. Each swap moves one level; tree height is about log2(n).`,
+    when: `Use sift-up for insertions, sift-down for deletions and building. Say the invariant out loud: after every operation, every parent outranks its children.`
+  },
+  'merge-sorted-lists-heap': {
+    why: `Merging k sorted lists pairwise costs O(N log k) with repeated two-list merges and lots of constant overhead. Keeping only the k list-heads in a min-heap always surfaces the global next element in O(log k).`,
+    what: `Push the first element of every list into a min-heap (value, list#, position). Repeatedly pop the smallest, append it to the answer, and push the next element from that same list. Heap size stays k. Example [[1,4,5],[1,3,4],[2,6]] pops 1,1,2,3,4,4,5,6 in order. Total O(N log k) for N total elements.`,
+    when: `Use for merging many sorted streams (log files, sorted chunks). Contrast with two-list merge (O(m+n), no heap) - interviewers ask both back to back.`
+  },
+  'graph-representation': {
+    why: `Every graph algorithm (BFS, Dijkstra, shortest paths) first needs the graph stored so neighbours are reachable fast without scanning all edges. The wrong representation wastes memory or makes neighbour lookup painfully slow.`,
+    what: `Adjacency list: a map from each vertex to its neighbour list, e.g. A -> [B, C]. Memory O(V + E), visiting neighbours costs O(degree). Adjacency matrix: a V x V table, cell (u,v) says if edge u-v exists. Memory O(V squared), edge check O(1), but neighbour scan costs O(V). Sparse graphs (few edges) favour lists; dense graphs may favour matrices.`,
+    when: `Use adjacency lists for BFS/DFS/Dijkstra on real-world sparse graphs. State the trade-off in one line in interviews: list = memory-light, matrix = O(1) edge test.`
+  },
+  'bfs': {
+    why: `Finding shortest routes, spreading influence level by level, or exploring friends-of-friends needs layer-by-layer order. DFS jumps deep and can report a long path first; BFS guarantees the first time you reach a node is via the fewest edges.`,
+    what: `Queue discipline: start at the source (mark visited, enqueue). Repeatedly dequeue the front, visit its unvisited neighbours (mark + enqueue), record distance parent+1. Example from A on A-B,A-C,B-D,B-E,C-F,E-F: order A, B, C, D, E, F with distances 0,1,1,2,2,2 - levels are processed in order because FIFO. Mark visited at ENQUEUE time, not dequeue, or nodes enter twice.`,
+    when: `Use for shortest path in unweighted graphs, level-order traversal, connected components and multi-source BFS (rotten oranges style). Time O(V + E).`
+  },
+  'topological-sort': {
+    why: `Task lists with prerequisites (course order, build steps, spreadsheet recalculation) need an order where every task comes after its dependencies. Listing tasks arbitrarily breaks those dependencies and can deadlock.`,
+    what: `Kahn's algorithm: count indegree (incoming edges) per node, queue all zero-indegree nodes, output one, remove its outgoing edges (neighbours' indegree drops), enqueue newly-zero nodes. If output count < V, the remaining nodes form a cycle - no valid order exists. DFS post-order reversed is the recursive alternative.`,
+    when: `Use for course scheduling, build ordering and dependency resolution. Always state the cycle case: topo order exists if and only if the directed graph is acyclic.`
+  }
+  ,
+  'dijkstra': {
+    why: `Finding the cheapest route in a road network (travel time, fare, latency) needs more than BFS: edge weights differ, so fewest-hops is not cheapest-cost. Dijkstra settles cities in increasing final distance using a priority queue.`,
+    what: `Keep dist[] = best known distance from the source, start dist[source]=0, others infinity, and a min-heap of (distance, city). Repeatedly pop the closest unsettled city - its distance is FINAL (any other route would go through a farther city plus positive roads). Relax its roads: if going via this city beats a neighbour's dist, update it and push the improvement. Example: A=0 settle, relax to C=2, B=4... C settles at 2 before B can improve it. Works only with non-negative weights.`,
+    when: `Use for shortest paths with positive weights (maps, networks, costs). If negative edges exist, switch to Bellman-Ford. Complexity O(E log V) with a binary heap.`
+  },
+  'disjoint-sets': {
+    why: `Problems keep asking "are these two items already in the same group?" (dynamic connectivity, Kruskal cycle checks, component counting). Scanning members each time is slow; union-find answers in nearly O(1) with path compression.`,
+    what: `Each element points to a parent; roots (self-parent) are group leaders. find(x) walks to the root, flattening the path so future finds are one hop. union(a,b) attaches one root under the other (by rank/size to keep trees shallow). Example union(1,2), union(2,3): all roots become 1, finds compress straight to it. The alpha(n) cost is effectively constant.`,
+    when: `Use for connectivity queries, Kruskal's MST cycle tests, and counting components under merges. Remember path compression + union by rank together are what make it near-O(1) - either alone is not enough for the guarantee.`
+  },
+  'greedy-choice': {
+    why: `Some problems (activity selection, Huffman coding, fractional knapsack) have the property that the best overall answer can be built by repeatedly taking the locally best choice - no backtracking needed. Recognising WHEN greedy is safe is the skill.`,
+    what: `Greedy property: a globally optimal solution starts with the locally optimal choice. Exchange argument: take any optimal solution, swap its first differing choice for the greedy one, and the total does not get worse - repeat to transform optimal into greedy. Activity selection: always pick the earliest-finishing compatible activity. Counter-test: coin change with [1,3,4] target 6 - greedy (4+1+1) loses to optimal (3+3), so greedy is unsafe there.`,
+    when: `Use greedy only when you can sketch the exchange argument (earliest finish, closest expiry, smallest Huffman merge). If a small counterexample beats greedy, switch to DP.`
+  },
+  'interval-scheduling': {
+    why: `Choosing the maximum number of non-overlapping meetings/classes/tasks from competing intervals is a daily scheduling problem. Checking every subset is exponential; greedy by earliest finish solves it in O(n log n).`,
+    what: `Sort intervals by END time. Walk through picking an interval whenever it starts at or after the last picked end time ("does not overlap"). Earliest-finish-first leaves maximum room for everything else - exchange argument: any optimal schedule's first meeting can be swapped for the earliest-finishing one without losing count. Example meetings ending earliest first packs [1,3],[4,5],[8,10] style picks optimally.`,
+    when: `Use for activity selection / maximum number of non-overlapping intervals. Mirror problems (minimum rooms to remove) reuse the same sorted sweep with counts.`
+  },
+  'dp-basics': {
+    why: `Many problems answer themselves by recomputing smaller versions hundreds of times (fibonacci without memo is exponential). DP notices overlapping subproblems and optimal substructure, computes each once, and reuses it.`,
+    what: `Three ingredients: (1) State - what exactly does dp[i] mean? ("best answer for first i items"). (2) Recurrence - dp[i] from smaller states, e.g. dp[i] = max(dp[i-1], dp[i-2] + x). (3) Base cases - smallest answers written directly. Compute in increasing order (tabulation) or recursion+cache (memoization). Example climbing stairs dp[i] = dp[i-1] + dp[i-2] from dp[1]=1, dp[2]=2 builds 1,2,3,5,8...`,
+    when: `Use DP when subproblems overlap AND the answer breaks into optimal smaller answers. Before coding, say state, recurrence, base cases out loud - that sentence is the interview answer skeleton.`
+  },
+  'fenwick-tree': {
+    why: `Prefix sums answer range sums in O(1) but a single point update forces rebuilding O(n) prefixes. Real data changes constantly (scores, counters), so queries must survive updates fast. Fenwick trees (Binary Indexed Trees) give O(log n) for both.`,
+    what: `Store the array in a tree[] where tree[i] holds the sum of a block ending at i whose size is i's lowbit (lowest set bit). Example indices 1-based: tree[12] covers elements 5..12 (lowbit 4... block of 4: 9..12 - lowbit of 12 is 4). Prefix query adds O(log n) blocks; point update adds delta to O(log n) blocks upward. Less memory than segment trees (n vs 4n), similar speed for prefix sums.`,
+    when: `Use for dynamic prefix sums, inversion counting and range-frequency problems. Choose segment tree instead when you need arbitrary range aggregates (min/max) with updates.`
   }
 };
 
@@ -6605,7 +6890,7 @@ function renderStages(step, currentStep, totalSteps) {
     const icon = i < cur ? '✓' : (i + 1);
     return `${i ? '<span class="stage-sep">›</span>' : ''}<span class="${cls}">${icon} ${escapeHtml(s)}</span>`;
   }).join('');
-  if (els.phaseChip) els.phaseChip.textContent = stages[cur] || '—';
+  if (els.phaseChip) els.phaseChip.textContent = 'Stage: ' + (stages[cur] || '—');
 }
 
 function renderCalc(step) {

@@ -14,6 +14,7 @@ export const PROGRAMMING_UNITS = [
       {
         slug: "how-java-runs",
         title: "How Java Runs — JVM, Bytecode & Pass-by-Value",
+        simple: "Java code is first translated into bytecode (a middle language), and the JVM runs that bytecode on any computer - that is why Java is platform independent. Second big idea: Java always passes copies. For numbers the copy is the value; for objects the copy is the address, so changing the object shows outside, but changing the copy itself does not.",
         core: "Core idea: Java source (.java) is compiled by javac into bytecode (.class), and the JVM interprets/JIT-compiles that bytecode on any machine — that middle step is why Java is platform independent. Second interview core: Java is ALWAYS pass-by-value. For a primitive the copy is the value; for an object the copy is the reference (address). So mutating an object through a parameter is visible to the caller, but reassigning the parameter itself is not.",
         java: `public class PassDemo {
     // Primitive: copy of the value -> caller unchanged
@@ -110,6 +111,7 @@ int main() {
       {
         slug: "types-casting-scope",
         title: "Variables, Types, Casting & Scope",
+        simple: "A variable is a named box with a type label. Small boxes (byte, int) hold the value itself; bigger types hold an address. Putting a small value into a big box is safe (widening). Squeezing a big value into a small box needs a cast and can cut data off - like pouring a litre bottle into a small cup.",
         core: "Core idea: a variable is a name + type + storage. Primitives (byte..double, char, boolean) store the value itself; reference types store an address. Implicit widening (small -> big) is safe; narrowing needs an explicit cast and can lose data (overflow, truncation). Scope = where a name is visible: block scope for locals, class scope for fields. The same name in an inner block shadows the outer one — legal but confusing, avoid it.",
         java: `public class TypesDemo {
     // Class-scope (field) variables: default values 0 / false / null
@@ -222,6 +224,7 @@ int main() {
       {
         slug: "operators-conditions",
         title: "Operators & Conditions (if / switch)",
+        simple: "Conditions ask yes/no questions using comparisons (==, >, <) joined by and/or/not. A useful trick: and/or stop checking early when the answer is already decided (short-circuit) - put your safety check first, like checking the name exists before reading its length.",
         core: "Core idea: conditions are boolean expressions built from comparisons (== != > < >= <=) combined with && (and), || (or), ! (not). Java/C++ evaluate && and || left-to-right with SHORT-CIRCUIT: the right side runs only if needed — a fact you can (carefully) exploit for null checks. switch picks one branch by exact value; the classic form falls through without break, the modern arrow form (Java 14+, C++ has no arrow form) does not. Ternary cond ? a : b is if-else as an expression.",
         java: `public class Conditions {
     public static void main(String[] args) {
@@ -360,6 +363,7 @@ int main() {
       {
         slug: "loops",
         title: "Loops — for, while, do-while (+ Prime & Number Reversal)",
+        simple: "A loop repeats a block of steps again and again. Use for when you know the count, while when you repeat until a condition changes, and do-while when the steps must run at least once (like showing a menu first). Every loop must move closer to stopping, or it runs forever.",
         core: "Core idea: loops repeat a block while a condition holds. for = known count, while = condition-driven, do-while = run at least once. Every loop needs progress toward termination or it is infinite. The two canonical beginner programs (prime check, digit manipulation) teach the key idioms: early exit with break/return, and n % 10 (last digit) + n / 10 (drop last digit) — mixing those two up is the most common mistake in this family.",
         java: `public class Loops {
     // Complete prime test: handles corner cases n < 2 first
@@ -539,6 +543,7 @@ int main() {
       {
         slug: "methods-recursion",
         title: "Methods, Overloading, Static & Recursion",
+        simple: "A method is a reusable recipe: inputs go in, a result comes out. Overloading means two recipes with the same name but different inputs. Recursion means the recipe calls itself with a smaller job until the job becomes tiny (base case), then answers build back up.",
         core: "Core idea: a method is a named block with parameters (inputs), a return type (output contract; void = none) and a body. Each call pushes a stack FRAME holding that call's copies — frames pop on return, which is exactly how recursion works: a method calling itself with a smaller problem until a BASE CASE stops it. Overloading = same name, different parameter list (compiler picks by argument types at compile time). static belongs to the class, not an instance, and cannot use this.",
         java: `public class Methods {
     // --- Overloading: same name, different parameter lists ---
@@ -662,6 +667,7 @@ int main() {
       {
         slug: "arrays-1d",
         title: "1D Arrays — Traversal, Copying, Search & Rotate",
+        simple: "An array is a row of equal boxes with number tags (0, 1, 2...). Copying the variable name does NOT copy the row - both names point to the same row. To get a real copy you must duplicate the boxes (Arrays.copyOf / slice / new vector).",
         core: "Core idea: an array is a fixed-size, ordered block of same-type elements with O(1) index access (arr[i]). The variable holds a reference; arr2 = arr ALIASES the same array (changes visible through both), while Arrays.copyOf/clone/slice creates a new array. .length gives size; valid indices are 0..length-1. Rotation by k (right) = take last k elements to front — do it with a temp copy (simple, O(n) space) or the 3-reversal trick (O(1) space).",
         java: `import java.util.Arrays;
 
@@ -802,6 +808,7 @@ int main() {
       {
         slug: "arrays-2d",
         title: "2D Arrays & Matrices",
+        simple: "A 2D array is a table: rows going down, columns going across. You visit it with two nested loops - outer picks the row, inner walks across the columns. Every cell is visited exactly once, so total work is rows times columns.",
         core: "Core idea: a 2D array is a table arr[row][col]. In Java it is an array of row-arrays (rows can even have different lengths — jagged arrays). Traversal is nested loops: outer rows, inner columns; total visits = rows × cols. In C++ prefer vector<vector<int>>; in Python a list of lists. Every column bound depends on THAT row: arr[r].length / len(arr[r]) / arr[r].size().",
         java: `import java.util.Arrays;
 
@@ -928,6 +935,7 @@ int main() {
       {
         slug: "strings",
         title: "Strings — Immutability, Pool, == vs equals, StringBuilder",
+        simple: "Java strings cannot be changed after creation - every edit makes a brand new string and leaves the old one untouched. Compare text with equals, never with == (which only checks if it is literally the same object). For building long text use StringBuilder, the editable notepad.",
         core: "Core idea: Java Strings are IMMUTABLE — every 'modifying' method returns a NEW String; the original never changes. Literals live in the string CONSTANT POOL, so two identical literals may share one object (== true), but new String(\"...\") forces a fresh object (== false while equals compares content — always use equals for text). Repeated concatenation in a loop is O(n^2) copying; StringBuilder (mutable buffer) makes it O(n). Python str is immutable too (same lesson); C++ std::string is mutable.",
         java: `public class Strings {
     public static void main(String[] args) {
@@ -1084,6 +1092,7 @@ int main() {
       {
         slug: "classes-constructors",
         title: "Classes, Objects, Constructors, this & super",
+        simple: "A class is a blueprint (like a cookie cutter) and an object is one cookie made from it. The constructor is the setup steps that run when a cookie is made. this means this exact cookie, super means the parent blueprint part.",
         core: "Core idea: a class bundles state (fields) + behaviour (methods). An object is a heap instance of a class. Constructors initialize objects (same name as class, no return type); overload them for different creation paths and chain with this(...). this = current object (disambiguates fields from parameters); super = parent part (call parent constructor, reach hidden parent members). static members belong to the class (one copy); instance members are per-object.",
         java: `class Student {
     // Instance fields (per object)
@@ -1241,6 +1250,7 @@ int main() {
       {
         slug: "encapsulation-inheritance",
         title: "Encapsulation & Inheritance (incl. Overriding)",
+        simple: "Encapsulation means hiding your data inside the class and allowing only checked entry points (getters/setters), so invalid values like negative money can never sneak in. Inheritance means a child class reuses the parent and adds special behaviour - and can override (replace) parent methods for itself.",
         core: "Core idea: encapsulation = hide state (private fields), expose controlled behaviour (getters/setters with validation) — invariants can never be broken from outside. Inheritance = subclass reuses and SPECIALIZES a parent (is-a). Overriding (same signature, child version) dispatches at RUNTIME by actual object type — the backbone of polymorphism. Composition (has-a) is often better than inheritance (is-a) when it's reuse, not identity.",
         java: `class Account {
     // Encapsulation: private state + validated accessors
@@ -1602,6 +1612,7 @@ int main() {
       {
         slug: "library-system",
         title: "Capstone: Small Library System (Complete Program)",
+        simple: "This capstone puts everything together: Book objects with private state, a Library that keeps them in a list plus who borrowed what, and simple rules (cannot borrow an issued book, cannot return a book nobody borrowed). Real programs are exactly this - small classes with clear responsibilities.",
         core: "Core idea: real programs COMPOSE these pieces — classes with encapsulated state, a collection managing objects, validation, and search. This capstone (syllabus practice for OOP) is one complete runnable system: add books/members, borrow/return with rules, search by title/author. Study how each earlier lesson appears: constructors, private fields + getters, List storage, boolean-returning operations with failure cases handled instead of crashing.",
         java: `import java.util.*;
 
@@ -1973,6 +1984,7 @@ int main() {
       {
         slug: "list-iteration",
         title: "ArrayList, LinkedList & Safe Iteration",
+        simple: "An ArrayList is a resizable row of boxes - fast to peek at any box, slower to insert in the middle because boxes must shift. The golden rule of loops: never remove items while simply walking through them. Use an iterator, go backwards, or build a filtered new list.",
         core: "Core idea: ArrayList = resizable array (fast index, costly middle inserts due to shifting). LinkedList = doubly-linked nodes (fast end ops, slow index). The professional skill is ITERATION: for-each (can't remove safely mid-loop — ConcurrentModificationException), explicit Iterator (remove() is legal), backwards index loop (safe removal on ArrayList), ListIterator (bidirectional + set()). Amortized growth of ArrayList (1.5x) makes appends O(1) average.",
         java: `import java.util.*;
 
@@ -2464,6 +2476,7 @@ int main() {
       {
         slug: "stack-complete",
         title: "Stack — Complete Implementation (push / pop / peek / size / errors)",
+        simple: "A stack is a pile of plates: push puts a plate on top, pop takes the top plate away, peek just looks at the top plate without taking it. Last in, first out. A complete stack also answers is it empty, how many plates, and says a clear error on popping an empty pile (underflow) or overfilling (overflow).",
         core: "Core idea (your notes fix): a Stack is LIFO — last in, first out. Complete means FIVE operations plus failure behaviour: push (add top), pop (remove+return top), peek (view top, no remove), isEmpty, size — plus defined UNDERFLOW (pop/peek on empty) and OVERFLOW (push on full, fixed arrays) handling. Peek is NOT optional; neither is testing empty BEFORE pop. This lesson builds it three ways: fixed array (learn the mechanics), growable array (production shape), and library stack (ArrayDeque in Java, list/deque idiom in Python, std::stack in C++).",
         java: `// ============ 1) Fixed-array stack (learn the mechanics) ============
 class ArrayStack {
@@ -3536,6 +3549,7 @@ int main() {
       {
         slug: "packages-files-debug",
         title: "Packages, File I/O (Path/Files) & Debugging",
+        simple: "Packages are labelled folders that organise your classes (folder path must match the package name in Java). File work follows one rule: open, read/write, always close - try-with-resources (Java), with (Python) or destructor (C++) closes automatically. Debugging means reading the error trace from your line first, shrinking the failing input, fixing, and re-testing.",
         core: "Core idea: packages organize classes into namespaces (com.example.app) matching folder structure; import brings names in. File I/O = streams with a strict lifecycle: OPEN -> READ/WRITE -> CLOSE (try-with-resources guarantees close). Modern Java prefers java.nio Path/Files (Path.of, Files.readAllLines/writeString). Debugging = read the stack trace inside-out (your line first), reproduce minimally, inspect state (breakpoints/prints), fix, re-test. Python: modules + with open(). C++: namespaces + fstream RAII.",
         java: `// File: com/example/app/Main.java   (folder must match package!)
 package com.example.app;
