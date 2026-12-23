@@ -1,141 +1,543 @@
 /**
- * Programming section page controller.
- * Topic scope: Java placement syllabus Units 01-09 (see programming-data.js).
- * Every lesson is available in Java, Python and C++ (tabs), like the DSA
- * lesson language switcher. Code is complete per topic (all operations).
+ * Programming section — same layout + player method as DSA lessons.
+ * Each lesson: Problem (simple-words box + core) -> player -> Approach ->
+ * stage visualization -> Message/Output -> Variables/Step Logic -> right rail
+ * Code (Java/Python/C++, movable/resizable) / Lesson Steps / Complexity / Why.
+ * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
-import { PROGRAMMING_UNITS } from './programming-data.js?v=20241223_2';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable } from './common.js?v=20241223_2';
+import { AnimationPlayer } from './player.js?v=20241223_19';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor } from './common.js?v=20241223_2';
+import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_3';
+import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 
+let els = {};
 let currentLang = 'java';
 let currentSlug = null;
+let player = null;
+let allVarNames = [];
 
-const flat = []; // [{unit, lesson, index}]
+const flat = [];
 PROGRAMMING_UNITS.forEach((unit) => {
   unit.topics.forEach((lesson) => flat.push({ unit, lesson, index: flat.length }));
 });
 
-function lessonBySlug(slug) {
+function entryBySlug(slug) {
   return flat.find((f) => f.lesson.slug === slug) || flat[0];
 }
 
-function renderSidebar() {
-  const list = $('#progTopicList');
-  let html = '';
-  PROGRAMMING_UNITS.forEach((unit) => {
-    html += `<div class="prog-unit-head">${unit.id}. ${escapeHtml(unit.title)} <span class="priority-badge priority-${unit.priority.toLowerCase()}" style="float:right;">${unit.priority}</span></div>`;
-    unit.topics.forEach((lesson) => {
-      const active = lesson.slug === currentSlug ? ' active' : '';
-      html += `<button type="button" class="prog-topic-btn${active}" data-slug="${escapeHtml(lesson.slug)}">${escapeHtml(lesson.title)}</button>`;
+function formatValue(val) {
+  if (val === null) return 'null';
+  if (val === undefined) return 'undefined';
+  if (Array.isArray(val)) return '[' + val.join(', ') + ']';
+  if (typeof val === 'object') return JSON.stringify(val);
+  if (typeof val === 'string') return '"' + val + '"';
+  return String(val);
+}
+
+// ---------------------------------------------------------------------------
+// Steps for the player
+// ---------------------------------------------------------------------------
+function stepsForLesson(lesson) {
+  const raw = PROGRAMMING_STEPS[lesson.slug];
+  let list = null;
+  if (raw && raw.length) {
+    list = raw;
+  } else {
+    // Fallback: one step per key point (keeps every lesson playable).
+    list = (lesson.points || ['Overview']).map((p, i) => ({
+      vars: { point: i + 1 },
+      data: null,
+      msg: p,
+      why: lesson.core || '',
+      out: '',
+    }));
+  }
+  let prev = {};
+  return list.map((s) => {
+    const vars = s.vars || {};
+    const changed = Object.keys(vars).filter((k) => JSON.stringify(vars[k]) !== JSON.stringify(prev[k]));
+    prev = vars;
+    return {
+      variables: vars,
+      varHighlight: changed,
+      data: s.data || null,
+      message: s.msg || '',
+      description: s.why || '',
+      messageType: 'info',
+      output: s.out || '',
+      codeHighlight: [],
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Renderers (mirroring DSA lesson panels)
+// ---------------------------------------------------------------------------
+function renderStage(step, currentStep) {
+  const el = els.stageCanvas;
+  if (!el) return;
+  const data = step && step.data;
+  if (!data) {
+    el.innerHTML = '<div class="stage-placeholder"><p>' + escapeHtml(step ? step.message : '') + '</p></div>';
+    return;
+  }
+  if (data.type === 'array') {
+    const prevStep = player && currentStep > 0 ? player.steps[currentStep - 1] : null;
+    const prevArr = prevStep && prevStep.data && prevStep.data.type === 'array' && prevStep.data.varName === data.varName ? prevStep.data.array : null;
+    let html = '<div class="mc-boxes"><div class="mc-boxes-label">' + escapeHtml(data.varName) + ' = [' + data.array.map(formatValue).join(', ') + ']</div>';
+    data.array.forEach((v, i) => {
+      const changed = prevArr && JSON.stringify(prevArr[i]) !== JSON.stringify(v);
+      html += '<div class="mc-box' + (changed ? ' mc-changed' : '') + '"><span class="mc-idx">[' + i + ']</span><span class="mc-val">' + escapeHtml(formatValue(v)) + '</span></div>';
     });
+    html += '</div>';
+    el.innerHTML = html;
+    return;
+  }
+  if (data.type === 'map') {
+    let html = '<div class="mc-boxes"><div class="mc-boxes-label">' + escapeHtml(data.varName) + '</div>';
+    (data.entries || []).forEach(([k, v]) => {
+      html += '<span class="mc-entry"><b>' + escapeHtml(String(k)) + '</b> → ' + escapeHtml(fmtShort(v)) + '</span>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    return;
+  }
+  if (data.type === 'boxes') {
+    let html = '<div class="mc-boxes"><div class="mc-boxes-label">' + escapeHtml(data.varName || '') + '</div>';
+    (data.items || []).forEach(([label, val], i) => {
+      html += '<div class="mc-box" style="--chip:' + getPointerColor(i % 6) + '"><span class="mc-idx">' + escapeHtml(label) + '</span><span class="mc-val">' + escapeHtml(String(val)) + '</span></div>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    return;
+  }
+  el.innerHTML = '<div class="stage-placeholder"><p>' + escapeHtml(step.message || '') + '</p></div>';
+}
+
+function fmtShort(v) {
+  const s = formatValue(v);
+  return s.length > 40 ? s.slice(0, 40) + '…' : s;
+}
+
+function renderCalc(step) {
+  if (!els.calcBar) return;
+  const data = step && step.data;
+  const changed = (step && step.varHighlight) || [];
+  if (data && data.type === 'array') {
+    let html = '<span class="calc-chip" style="--chip:var(--primary)"><small>' + escapeHtml(data.varName) + '</small><b>[' + data.array.map(fmtShort).join(', ') + ']</b></span>';
+    changed.filter((k) => k !== data.varName).slice(0, 2).forEach((k) => {
+      html += '<span class="calc-op">·</span><span class="calc-chip" style="--chip:var(--success)"><small>' + escapeHtml(k) + '</small><b>' + escapeHtml(fmtShort(step.variables[k])) + '</b></span>';
+    });
+    els.calcBar.innerHTML = html;
+    return;
+  }
+  if (changed.length && step.variables) {
+    els.calcBar.innerHTML = changed.slice(0, 4).map((k) =>
+      '<span class="calc-chip" style="--chip:var(--primary)"><small>' + escapeHtml(k) + '</small><b>' + escapeHtml(fmtShort(step.variables[k])) + '</b></span>'
+    ).join('<span class="calc-op">·</span>');
+    return;
+  }
+  els.calcBar.innerHTML = '<span class="calc-note">' + escapeHtml((step && step.message) || '') + '</span>';
+}
+
+function renderStages(step, currentStep, totalSteps) {
+  if (!els.stageTracker) return;
+  const stages = ['Start', 'Process', 'Done'];
+  const cur = totalSteps <= 1 || currentStep >= totalSteps - 1 ? 2 : currentStep === 0 ? 0 : 1;
+  els.stageTracker.innerHTML = stages.map((s, i) => {
+    const cls = i === cur ? 'stage-chip active' : (i < cur ? 'stage-chip done' : 'stage-chip');
+    const icon = i < cur ? '✓' : (i + 1);
+    return (i ? '<span class="stage-sep">›</span>' : '') + '<span class="' + cls + '">' + icon + ' ' + escapeHtml(s) + '</span>';
+  }).join('');
+  if (els.phaseChip) els.phaseChip.textContent = stages[cur];
+}
+
+function renderMessage(step) {
+  if (!els.messageBody || !step) return;
+  els.messageBody.innerHTML =
+    '<div class="message-item"><div class="message-icon info">i</div><div class="message-content">' +
+    '<div class="message-main">' + escapeHtml(step.message || '') + '</div>' +
+    (step.description ? '<div class="message-detail">' + escapeHtml(step.description) + '</div>' : '') +
+    '</div></div>';
+}
+
+function renderVariables(step) {
+  const vars = (step && step.variables) || {};
+  const highlight = (step && step.varHighlight) || [];
+  const names = allVarNames.length ? allVarNames.slice() : Object.keys(vars);
+  Object.keys(vars).forEach((k) => { if (!names.includes(k)) names.push(k); });
+  if (!names.length) {
+    els.variablesBody.innerHTML = '<div class="stage-placeholder" style="min-height: 100px;"><p>No variables yet in this lesson</p></div>';
+    els.varCount.textContent = '0';
+    return;
+  }
+  els.varCount.textContent = String(names.length);
+  els.variablesBody.innerHTML = names.map((name) => {
+    const has = vars[name] !== undefined;
+    const value = vars[name];
+    const isHi = has && highlight.includes(name);
+    let valClass = 'var-value';
+    if (has && Array.isArray(value)) valClass += ' array';
+    else if (has && typeof value === 'number') valClass += ' number';
+    else if (has && typeof value === 'string') valClass += ' string';
+    if (isHi) valClass += ' highlighted';
+    return '<div class="variable-card' + (isHi ? ' highlighted' : '') + '"><div class="var-name">' + escapeHtml(name) +
+      (isHi ? ' <span class="change-badge">changed</span>' : '') + '</div><div class="' + valClass + '">' +
+      escapeHtml(has ? formatValue(value) : '—') + '</div></div>';
+  }).join('');
+}
+
+function renderOutput(output, highlight = [], opts = {}) {
+  if (!output) {
+    els.outputBody.innerHTML = '<div class="stage-placeholder"><p>No output yet — output appears here as the lesson steps run</p></div>';
+    return;
+  }
+  const lines = String(output).split('\n').filter((l) => l.trim());
+  let html = '<div class="output-content">';
+  if (opts.preview) html += '<div class="output-preview-note">Final output (preview) — press Play or Next and it rebuilds line by line</div>';
+  lines.forEach((line, i) => {
+    const hi = highlight.includes(i);
+    html += '<div class="output-line stdout' + (hi ? ' highlighted' : '') + '"><span class="output-prompt">' + (hi ? '>>' : '>') + '</span> ' + escapeHtml(line) + '</div>';
   });
-  list.innerHTML = html;
-  $$('.prog-topic-btn', list).forEach((btn) => {
-    btn.addEventListener('click', () => renderLesson(btn.dataset.slug));
+  html += '</div>';
+  els.outputBody.innerHTML = html;
+}
+
+function renderStepLogic(step) {
+  if (!els.stepLogicBody) return;
+  els.stepLogicBody.innerHTML = '<div class="step-logic-body"><h4>' + escapeHtml(step.message || 'Step') +
+    '</h4><p>' + escapeHtml(step.description || step.message || '—') + '</p></div>';
+}
+
+function renderFinal(step, currentStep, totalSteps) {
+  if (!els.finalMessage) return;
+  if (totalSteps > 0 && currentStep >= totalSteps - 1) {
+    els.finalMessage.innerHTML = '<b>🎉 Done!</b> ' + escapeHtml(step.message || 'Complete');
+  } else if (currentStep === 0) {
+    els.finalMessage.innerHTML = '<b>👋 Welcome!</b> &nbsp;Step 1 / ' + totalSteps + ' &nbsp;·&nbsp; ' + escapeHtml(step.message || '');
+  } else {
+    els.finalMessage.innerHTML = '<b>Step ' + (currentStep + 1) + ' / ' + totalSteps + '</b> &nbsp;·&nbsp; ' + escapeHtml(step.message || '');
+  }
+}
+
+function renderStepsList(state) {
+  if (!player || !player.steps.length) return;
+  els.stepsBody.innerHTML = player.steps.map((s, i) => {
+    const status = i < state.currentStep ? 'completed' : i === state.currentStep ? 'active' : 'pending';
+    const preview = (s.message || ('Step ' + (i + 1))).slice(0, 80);
+    return '<div class="step-item ' + status + '" data-step="' + i + '" role="button" tabindex="0" aria-label="Step ' + (i + 1) + '"><span class="step-num">' + (i + 1) + '</span><span>' + escapeHtml(preview) + '</span></div>';
+  }).join('');
+  $$('.step-item', els.stepsBody).forEach((item) => {
+    item.addEventListener('click', () => player.goTo(parseInt(item.dataset.step, 10)));
   });
+}
+
+// Code line inference (same heuristics family as DSA lessons)
+function inferCodeLines(step) {
+  const lineEls = $$('.code-line', els.codeEditor);
+  if (!lineEls.length || !step) return [];
+  const texts = lineEls.map((e) => (e.querySelector('.line-code')?.textContent || e.textContent || ''));
+  const msg = (step.message || '').toLowerCase();
+  const desc = (step.description || '').toLowerCase();
+  const scored = texts.map((t, i) => {
+    const lt = t.toLowerCase();
+    let s = 0;
+    const hay = msg + ' ' + desc;
+    if (/push|append|add\(|enqueue/.test(hay) && /(push|add|append|offer)/.test(lt)) s += 3;
+    if (/pop|remove|poll|dequeue/.test(hay) && /(pop|remove|poll|shift)/.test(lt)) s += 3;
+    if (/peek|top/.test(hay) && /(peek|top)/.test(lt)) s += 3;
+    if (/return|returned/.test(hay) && /return/.test(lt)) s += 3;
+    if (/loop|iteration|executed/.test(hay) && /(for\s*\(|while\s*\()/i.test(lt)) s += 2;
+    if (/print|output/.test(hay) && /(print|println|cout)/.test(lt)) s += 2;
+    const msgWords = new Set(hay.split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+    lt.split(/[^a-z0-9]+/).forEach((w) => { if (w.length > 3 && msgWords.has(w)) s += 1.5; });
+    return { line: i + 1, s };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.line - b.line);
+  if (!scored.length) return [1];
+  return scored.slice(0, 2).map((x) => x.line);
+}
+
+function highlightCodeLine(lineNumbers) {
+  const lines = Array.isArray(lineNumbers) ? lineNumbers : (lineNumbers ? [lineNumbers] : []);
+  let firstHit = null;
+  $$('.code-line', els.codeEditor).forEach((line, index) => {
+    if (lines.includes(index + 1)) {
+      line.classList.add('current');
+      if (!firstHit) firstHit = line;
+    } else {
+      line.classList.remove('current');
+    }
+  });
+  if (firstHit && els.codeEditor) {
+    const cRect = els.codeEditor.getBoundingClientRect();
+    const lRect = firstHit.getBoundingClientRect();
+    els.codeEditor.scrollTop += (lRect.top - cRect.top) - els.codeEditor.clientHeight / 2 + lRect.height / 2;
+  }
 }
 
 function renderCode() {
-  const entry = lessonBySlug(currentSlug);
+  const entry = entryBySlug(currentSlug);
   const code = entry.lesson[currentLang] || entry.lesson.java || '';
-  const el = $('#codeContent');
-  el.innerHTML = highlightCode(code, currentLang);
-  const pre = $('#codeEditor');
-  if (pre) pre.scrollTop = 0;
-  $$('.lang-tab').forEach((tab) => {
-    const on = tab.dataset.lang === currentLang;
-    tab.classList.toggle('active', on);
-    tab.setAttribute('aria-selected', String(on));
-  });
+  els.codeContent.innerHTML = highlightCode(code, currentLang);
+  els.codeEditor.scrollTop = 0;
 }
 
-function listHtml(items) {
-  if (!items || !items.length) return '<p style="color:var(--text-muted);">—</p>';
-  return '<ul class="prog-list">' + items.map((i) => `<li>${escapeHtml(i)}</li>`).join('') + '</ul>';
+// ---------------------------------------------------------------------------
+// Step change (mirrors DSA onStepChange)
+// ---------------------------------------------------------------------------
+function onStepChange(state) {
+  const { step, currentStep, totalSteps, progress, isAtStart, isAtEnd } = state;
+  els.currentStep.textContent = currentStep + 1;
+  els.totalSteps.textContent = totalSteps;
+  els.progressFill.style.width = (progress * 100) + '%';
+  els.btnFirst.disabled = isAtStart;
+  els.btnPrev.disabled = isAtStart;
+  els.btnNext.disabled = isAtEnd;
+  els.btnLast.disabled = isAtEnd;
+  if (!step) return;
+  renderStage(step, currentStep);
+  renderStages(step, currentStep, totalSteps);
+  renderCalc(step);
+  renderMessage(step);
+  renderVariables(step);
+  if (!state.interacted) {
+    renderOutput(state.fullOutput || step.output, [], { preview: true });
+  } else {
+    renderOutput(step._accOutput !== undefined ? step._accOutput : step.output,
+      step._accHighlight && step._accHighlight.length ? step._accHighlight : step.outputHighlight);
+  }
+  renderStepLogic(step);
+  renderFinal(step, currentStep, totalSteps);
+  renderStepsList(state);
+  highlightCodeLine(inferCodeLines(step));
+}
+
+// ---------------------------------------------------------------------------
+// Lesson rendering
+// ---------------------------------------------------------------------------
+function complexityExplainText(cx) {
+  if (!cx) return '';
+  const t = String(cx.time || '');
+  const s = String(cx.space || '');
+  return '<p style="margin:0;"><b>Time ' + escapeHtml(t) + ':</b> how the work grows when input grows. <b>Space ' + escapeHtml(s) + ':</b> extra memory used while running.</p>';
 }
 
 function renderLesson(slug) {
-  const entry = lessonBySlug(slug);
+  const entry = entryBySlug(slug);
   currentSlug = entry.lesson.slug;
-  const { unit, lesson, index } = entry;
+  const { unit, lesson } = entry;
+  const cx = PROGRAMMING_COMPLEXITY[lesson.slug] || null;
 
-  $('#lessonTitle').textContent = lesson.title;
-  $('#unitBadge').textContent = `Unit ${unit.id}: ${unit.title}`;
-  const pb = $('#priorityBadge');
+  const topicEl = $('#topicTitle');
+  if (topicEl) topicEl.textContent = lesson.title;
+  els.unitBadge.textContent = 'Unit ' + unit.id + ': ' + unit.title;
+  const pb = els.priorityBadge;
   pb.textContent = unit.priority;
-  pb.className = `priority-badge priority-${unit.priority.toLowerCase()}`;
-  document.title = `${lesson.title} — Programming (Java/Python/C++)`;
+  pb.className = 'priority-badge priority-' + unit.priority.toLowerCase();
+  document.title = lesson.title + ' - Programming (Java/Python/C++)';
+  if (els.topicSelect) els.topicSelect.value = lesson.slug;
 
-  $('#coreBody').innerHTML = (lesson.simple
-    ? `<div class="simple-box" style="margin-top:0;margin-bottom:10px;"><div class="tutor-head">🟢 In Very Simple Words — read this first</div><p>${escapeHtml(lesson.simple)}</p></div>`
-    : '') + `<p style="margin:0;line-height:1.65;">${escapeHtml(lesson.core)}</p>`;
-  $('#outputBody').textContent = lesson.output || '—';
-  $('#pointsBody').innerHTML = listHtml(lesson.points);
-  $('#mistakesBody').innerHTML = listHtml(lesson.mistakes);
-  $('#practiceBody').innerHTML = `<p style="margin:0;line-height:1.6;">${escapeHtml(lesson.practice || '—')}</p>`;
-
-  const prevBtn = $('#prevLesson');
-  const nextBtn = $('#nextLesson');
-  prevBtn.disabled = index === 0;
-  nextBtn.disabled = index === flat.length - 1;
-  prevBtn.textContent = index > 0 ? `← ${flat[index - 1].lesson.title}` : '← Previous';
-  nextBtn.textContent = index < flat.length - 1 ? `${flat[index + 1].lesson.title} →` : 'Next →';
-
-  renderSidebar();
-  renderCode();
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState({}, '', `?topic=${lesson.slug}`);
+  // Problem panel: simple-words box FIRST (complex topics), then core, then practice
+  let problemHtml = '';
+  if (lesson.simple) {
+    problemHtml += '<div class="simple-box" style="margin-top:0;"><div class="tutor-head">🟢 In Very Simple Words — read this first</div><p>' + escapeHtml(lesson.simple) + '</p></div>';
   }
-  const active = $('.prog-topic-btn.active');
-  if (active) active.scrollIntoView({ block: 'nearest' });
+  problemHtml += '<div class="problem-statement" style="margin-top:10px;">' + escapeHtml(lesson.core) + '</div>';
+  if (lesson.practice) {
+    problemHtml += '<p style="margin:10px 0 0;font-size:0.88rem;"><b>💡 Practice — do it yourself:</b> ' + escapeHtml(lesson.practice) + '</p>';
+  }
+  els.problemBody.innerHTML = problemHtml;
+
+  // Approach strip
+  els.approachTitle.textContent = lesson.title;
+  const firstSentence = (lesson.core || '').split('. ')[0];
+  els.approachDesc.textContent = firstSentence ? ' — ' + firstSentence + '.' : '';
+  els.approachMeta.textContent = cx ? (cx.time + ' time, ' + cx.space + ' space.') : '';
+
+  // Why panel: key points + mistakes
+  els.whyBody.innerHTML =
+    '<p><b class="why-q">Key points:</b></p><ul class="prog-list">' +
+    (lesson.points || []).map((p) => '<li>' + escapeHtml(p) + '</li>').join('') +
+    '</ul>' +
+    ((lesson.mistakes && lesson.mistakes.length)
+      ? '<p style="margin-top:10px;"><b class="why-q">Common mistakes:</b></p><ul class="prog-list">' +
+        lesson.mistakes.map((m) => '<li>' + escapeHtml(m) + '</li>').join('') + '</ul>'
+      : '');
+
+  // Complexity panel
+  els.timeComplexity.textContent = cx ? cx.time : '—';
+  els.spaceComplexity.textContent = cx ? cx.space : '—';
+  els.complexityExplain.innerHTML = complexityExplainText(cx);
+
+  // Code + player
+  if (els.languageSelect) els.languageSelect.value = currentLang;
+  renderCode();
+
+  player = new AnimationPlayer({
+    compressLimit: 24,
+    onStepChange,
+    onPlay: () => updatePlayPauseButton(true),
+    onPause: () => updatePlayPauseButton(false),
+    onComplete: () => updatePlayPauseButton(false),
+    onReset: () => updatePlayPauseButton(false),
+  });
+  const steps = stepsForLesson(lesson);
+  allVarNames = [];
+  steps.forEach((s) => {
+    Object.keys(s.variables || {}).forEach((k) => { if (!allVarNames.includes(k)) allVarNames.push(k); });
+  });
+  player.loadSteps(steps);
+  if (player.steps && player.steps.length) onStepChange(player.getState());
+
+  // Prev/next lesson buttons
+  const idx = entry.index;
+  els.prevLesson.disabled = idx === 0;
+  els.nextLesson.disabled = idx === flat.length - 1;
+  els.prevLesson.textContent = idx > 0 ? '← ' + flat[idx - 1].lesson.title : '← Previous lesson';
+  els.nextLesson.textContent = idx < flat.length - 1 ? flat[idx + 1].lesson.title + ' →' : 'Next lesson →';
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, '', '?topic=' + lesson.slug);
+  }
+  window.scrollTo(0, 0);
 }
 
+function updatePlayPauseButton(playing) {
+  if (!els.playIcon) return;
+  els.playIcon.style.display = playing ? 'none' : 'block';
+  els.pauseIcon.style.display = playing ? 'block' : 'none';
+  els.btnPlayPause.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  els.btnPlayPause.title = playing ? 'Pause (Space)' : 'Play (Space)';
+  if (els.playLabel) els.playLabel.textContent = playing ? 'Pause' : 'Play';
+}
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
 function init() {
-  const params = new URLSearchParams(window.location.search);
-  const langParam = params.get('lang');
-  if (langParam && ['java', 'python', 'cpp'].includes(langParam)) currentLang = langParam;
-  const slug = params.get('topic') || flat[0].lesson.slug;
+  els = {
+    topicSelect: $('#topicSelect'),
+    unitBadge: $('#unitBadge'),
+    priorityBadge: $('#priorityBadge'),
+    problemBody: $('#problemBody'),
+    currentStep: $('#currentStep'),
+    totalSteps: $('#totalSteps'),
+    progressFill: $('#progressFill'),
+    progressContainer: $('#progressContainer'),
+    btnFirst: $('#btnFirst'),
+    btnPrev: $('#btnPrev'),
+    btnNext: $('#btnNext'),
+    btnLast: $('#btnLast'),
+    btnReset: $('#btnReset'),
+    btnPlayPause: $('#btnPlayPause'),
+    playIcon: $('#playIcon'),
+    pauseIcon: $('#pauseIcon'),
+    playLabel: $('#playLabel'),
+    speedSlider: $('#speedSlider'),
+    speedValue: $('#speedValue'),
+    approachTitle: $('#approachTitle'),
+    approachDesc: $('#approachDesc'),
+    approachMeta: $('#approachMeta'),
+    stageTracker: $('#stageTracker'),
+    stageCanvas: $('#stageCanvas'),
+    calcBar: $('#calcBar'),
+    resetView: $('#resetView'),
+    messageBody: $('#messageBody'),
+    phaseChip: $('#phaseChip'),
+    outputBody: $('#outputBody'),
+    clearOutput: $('#clearOutput'),
+    variablesBody: $('#variablesBody'),
+    varCount: $('#varCount'),
+    stepLogicBody: $('#stepLogicBody'),
+    finalMessage: $('#finalMessage'),
+    stepsBody: $('#stepsBody'),
+    codePanel: $('#codePanel'),
+    codeContent: $('#codeContent'),
+    codeEditor: $('#codeEditor'),
+    languageSelect: $('#languageSelect'),
+    copyCodeBtn: $('#copyCodeBtn'),
+    timeComplexity: $('#timeComplexity'),
+    spaceComplexity: $('#spaceComplexity'),
+    complexityExplain: $('#complexityExplain'),
+    whyBody: $('#whyBody'),
+    prevLesson: $('#prevLesson'),
+    nextLesson: $('#nextLesson'),
+  };
 
-  $$('.lang-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      currentLang = tab.dataset.lang;
-      renderCode();
-    });
+  // Topic picker (grouped by unit)
+  if (els.topicSelect) {
+    els.topicSelect.innerHTML = PROGRAMMING_UNITS.map((unit) =>
+      '<optgroup label="' + escapeHtml(unit.id + '. ' + unit.title) + '">' +
+      unit.topics.map((l) => '<option value="' + escapeHtml(l.slug) + '">' + escapeHtml(l.title) + '</option>').join('') +
+      '</optgroup>'
+    ).join('');
+    els.topicSelect.addEventListener('change', (e) => renderLesson(e.target.value));
+  }
+
+  els.btnFirst?.addEventListener('click', () => player && player.goTo(0));
+  els.btnPrev?.addEventListener('click', () => player && player.prev());
+  els.btnNext?.addEventListener('click', () => player && player.manualNavigate('next'));
+  els.btnLast?.addEventListener('click', () => player && player.goTo(player.steps.length - 1));
+  els.btnReset?.addEventListener('click', () => player && player.reset());
+  els.btnPlayPause?.addEventListener('click', () => player && player.togglePlay());
+  els.speedSlider?.addEventListener('input', (e) => {
+    if (!player) return;
+    const speed = parseFloat(e.target.value);
+    player.setSpeed(speed);
+    els.speedValue.textContent = speed.toFixed(2) + '×';
   });
-
-  $('#copyCodeBtn')?.addEventListener('click', async () => {
+  els.progressContainer?.addEventListener('click', (e) => {
+    if (!player || !player.steps.length) return;
+    const rect = els.progressContainer.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    player.goTo(Math.min(Math.floor(percent * player.steps.length), player.steps.length - 1));
+  });
+  els.languageSelect?.addEventListener('change', (e) => {
+    currentLang = e.target.value;
+    renderCode();
+    const st = player && player.getState ? player.getState().step : null;
+    if (st) highlightCodeLine(inferCodeLines(st));
+  });
+  els.copyCodeBtn?.addEventListener('click', async () => {
     try {
-      const entry = lessonBySlug(currentSlug);
+      const entry = entryBySlug(currentSlug);
       const code = entry.lesson[currentLang] || entry.lesson.java || '';
       await navigator.clipboard.writeText(code);
-      const btn = $('#copyCodeBtn');
-      const old = btn.textContent;
-      btn.textContent = 'Copied!';
-      setTimeout(() => { btn.textContent = old; }, 1200);
+      const old = els.copyCodeBtn.textContent;
+      els.copyCodeBtn.textContent = 'Copied!';
+      setTimeout(() => { els.copyCodeBtn.textContent = old; }, 1200);
     } catch {}
   });
-
-  $('#prevLesson')?.addEventListener('click', () => {
+  els.clearOutput?.addEventListener('click', () => {
+    if (els.outputBody) els.outputBody.innerHTML = '<div class="stage-placeholder"><p>Output cleared — press Play or Next to rebuild it step by step</p></div>';
+  });
+  els.resetView?.addEventListener('click', () => { if (els.stageCanvas) els.stageCanvas.scrollLeft = 0; });
+  els.prevLesson?.addEventListener('click', () => {
     const i = flat.findIndex((f) => f.lesson.slug === currentSlug);
     if (i > 0) renderLesson(flat[i - 1].lesson.slug);
   });
-  $('#nextLesson')?.addEventListener('click', () => {
+  els.nextLesson?.addEventListener('click', () => {
     const i = flat.findIndex((f) => f.lesson.slug === currentSlug);
     if (i >= 0 && i < flat.length - 1) renderLesson(flat[i + 1].lesson.slug);
   });
 
-  // Tier-1 parity with DSA: Programming code box is movable/resizable too
-  // (drag header, corner grip resize, corner ↺ button restores original place).
-  const progCodePanel = $('#codePanelProg');
-  if (progCodePanel) makePanelMovable(progCodePanel);
-
   document.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === 'ArrowRight') $('#nextLesson')?.click();
-    if (e.key === 'ArrowLeft') $('#prevLesson')?.click();
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!player) return;
+    if (e.key === ' ') { e.preventDefault(); player.togglePlay(); }
+    else if (e.key === 'ArrowRight') player.manualNavigate('next');
+    else if (e.key === 'ArrowLeft') player.manualNavigate('prev');
+    else if (e.key === 'Home') player.goTo(0);
+    else if (e.key === 'End') player.goTo(player.steps.length - 1);
+    else if (e.key === 'r' || e.key === 'R') { if (!e.ctrlKey && !e.metaKey) player.reset(); }
   });
 
-  renderLesson(slug);
+  // Tier-1 movable panels, same as DSA lessons
+  [els.codePanel, $('#stagePanel'), $('#outputPanel'), $('#stepsPanel')].forEach((p) => { if (p) makePanelMovable(p); });
+
+  const params = new URLSearchParams(window.location.search);
+  renderLesson(params.get('topic') || flat[0].lesson.slug);
 }
 
 init();

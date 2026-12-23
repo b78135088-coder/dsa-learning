@@ -3861,3 +3861,30 @@ int main() {
     ]
   }
 ];
+
+export const PROGRAMMING_COMPLEXITY = {
+  'how-java-runs': { time: 'O(1) copy per call', space: 'O(1) per frame' },
+  'types-casting-scope': { time: 'O(1) per operation', space: 'O(1)' },
+  'operators-conditions': { time: 'O(1) per check', space: 'O(1)' },
+  'loops': { time: 'O(iterations)', space: 'O(1)' },
+  'methods-recursion': { time: 'factorial O(n)', space: 'O(n) call stack' },
+  'arrays-1d': { time: 'search/rotate O(n)', space: 'O(n) for copy-rotate' },
+  'arrays-2d': { time: 'O(rows × cols)', space: 'O(1) extra' },
+  'strings': { time: 'builder O(n) total', space: 'O(n) result' },
+  'classes-constructors': { time: 'O(1) construct', space: 'O(object size)' },
+  'encapsulation-inheritance': { time: 'O(1) per operation', space: 'O(1)' },
+  'abstraction-polymorphism': { time: 'O(1) dispatch', space: 'O(1)' },
+  'library-system': { time: 'borrow/search O(n)', space: 'O(books + issued)' },
+  'collections-overview': { time: 'depends on structure', space: 'O(n) stored' },
+  'list-iteration': { time: 'append O(1) amortized', space: 'O(n)' },
+  'hashmap-frequency': { time: 'count O(n), lookup O(1) avg', space: 'O(u) distinct' },
+  'queue-deque-pq': { time: 'deque O(1), PQ O(log n)', space: 'O(n)' },
+  'stack-complete': { time: 'push/pop/peek O(1)', space: 'O(n) stored' },
+  'exceptions': { time: 'O(1) throw path', space: 'O(depth) unwind' },
+  'generics': { time: 'O(1) (compile-time)', space: 'O(0) runtime in Java' },
+  'lambdas-streams': { time: 'O(n) per stage (lazy)', space: 'O(n) collected' },
+  'jvm-memory': { time: '— (memory model)', space: 'stack O(depth), heap O(objects)' },
+  'threads': { time: 'work split across threads', space: 'O(threads) stacks' },
+  'packages-files-debug': { time: 'O(file size)', space: 'O(1) streaming' },
+  'build-test-backend': { time: 'indexed queries ~O(log n)', space: 'O(result size)' },
+};
