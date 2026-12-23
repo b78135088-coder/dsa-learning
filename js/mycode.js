@@ -11,7 +11,7 @@
  * Honest limits are labelled in the UI.
  */
 import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, escapeHtml } from './common.js?v=20241223_2';
+import { $, $$, escapeHtml } from './common.js?v=20241223_4';
 
 const $id = (id) => document.getElementById(id);
 

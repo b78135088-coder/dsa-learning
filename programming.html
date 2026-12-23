@@ -22,6 +22,8 @@
       </div>
       <div class="header-actions">
         <select id="topicSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem; background: var(--bg); border-color: var(--border); color: var(--text); max-width: 240px;" aria-label="Choose programming topic"></select>
+        <button class="btn btn-ghost btn-sm" id="themeToggle" title="Toggle light/dark">🌗 Theme</button>
+        <button class="btn btn-ghost btn-sm" id="printBtn" title="Print / save these notes">🖨 Print</button>
         <a href="index.html" class="btn btn-secondary btn-sm">← DSA Home</a>
         <a href="mycode.html" class="btn btn-ghost btn-sm">My Code</a>
       </div>
@@ -99,6 +101,7 @@
           <section class="panel message-panel" id="messagePanel">
             <div class="panel-header" style="padding:8px 14px;">
               <span>What Happened &amp; Why</span>
+              <button class="btn btn-ghost btn-sm" id="speakBtn" title="Listen to this step">🔊 Listen</button>
               <span id="phaseChip" class="phase-chip">—</span>
             </div>
             <div class="panel-body" id="messageBody" style="padding:10px 14px;"></div>
@@ -131,6 +134,10 @@
         </div>
 
         <div id="finalMessage" class="final-bar"></div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" id="markUnderstoodBtn">✓ I understood this</button>
+        </div>
 
         <div style="display:flex;justify-content:space-between;gap:10px;">
           <button class="btn btn-secondary" id="prevLesson" disabled>← Previous lesson</button>
@@ -192,6 +199,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/programming.js?v=20241223_5"></script>
+  <script type="module" src="js/programming.js?v=20241223_6"></script>
 </body>
 </html>

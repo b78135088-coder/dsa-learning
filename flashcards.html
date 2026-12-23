@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Revision flashcards generated from DSA and Programming lessons: topic, time, space and the one-line trick. Flip, mark known, revise daily.">
+  <title>Revision Flashcards - DSA Learning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/lesson.css?v=20241223_15">
+</head>
+<body>
+  <div class="lesson-container ref-layout" style="max-width: 980px;">
+    <header class="lesson-header panel ref-header">
+      <div class="topic-title">
+        <h1>🃏 Revision Flashcards</h1>
+        <div class="topic-meta">
+          <span class="unit-badge">Active recall</span>
+          <span style="color:var(--text-muted);font-size:0.8rem;">Say the answer aloud first, then flip the card</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" id="themeToggle" title="Toggle light/dark">🌗 Theme</button>
+        <a href="index.html" class="btn btn-secondary btn-sm">← DSA Home</a>
+        <a href="programming.html" class="btn btn-ghost btn-sm">Programming</a>
+      </div>
+    </header>
+
+    <section class="panel compact-panel">
+      <div class="panel-body" style="padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div class="fc-tabs" role="tablist" aria-label="Deck filter">
+          <button type="button" class="lang-tab fc-filter active" data-filter="all">All Topics</button>
+          <button type="button" class="lang-tab fc-filter" data-filter="DSA">DSA</button>
+          <button type="button" class="lang-tab fc-filter" data-filter="Programming">Programming</button>
+        </div>
+        <label style="font-size:0.85rem;display:flex;gap:6px;align-items:center;cursor:pointer;">
+          <input type="checkbox" id="unknownOnly"> Only not-known-yet
+        </label>
+        <span id="fcProgress" style="font-size:0.85rem;color:var(--text-muted);">0 / 0 known</span>
+      </div>
+    </section>
+
+    <section class="panel compact-panel">
+      <div class="panel-body" style="padding:10px 14px;">
+        <div class="fc-stage">
+          <div class="fc-card" id="fcCard" title="Click to flip">
+            <div class="fc-face fc-front" id="fcFront"></div>
+            <div class="fc-face fc-back" id="fcBack"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+          <button class="btn btn-secondary" id="fcPrev">← Prev</button>
+          <button class="btn btn-secondary" id="fcFlip">🔄 Flip</button>
+          <button class="btn btn-secondary" id="fcAgain">↺ Again</button>
+          <button class="btn btn-primary" id="fcKnow">✓ Know it</button>
+          <button class="btn btn-secondary" id="fcNext">Next →</button>
+        </div>
+        <p id="fcCounter" style="text-align:center;color:var(--text-muted);font-size:0.85rem;margin:10px 0 0;">—</p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+          <button class="btn btn-ghost btn-sm" id="fcShuffle">🔀 Shuffle deck</button>
+          <button class="btn btn-ghost btn-sm" id="fcResetKnown">Reset known marks</button>
+        </div>
+        <p style="text-align:center;color:var(--text-dim);font-size:0.8rem;margin:12px 0 0;">Tutor method: read the front, say Time/Space/Trick aloud from memory, then flip and check. “Know it” removes it from the not-known pile (saved in this browser).</p>
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <div>DSA Learning — Revision Flashcards (generated from lesson data)</div>
+      <div class="footer-links">
+        <a href="index.html">DSA Home</a>
+        <a href="programming.html">Programming</a>
+        <a href="mycode.html">My Code</a>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="js/flashcards.js?v=20241223_2"></script>
+</body>
+</html>

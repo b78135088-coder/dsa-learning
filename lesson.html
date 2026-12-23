@@ -21,6 +21,8 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" id="themeToggle" title="Toggle light/dark">🌗 Theme</button>
+        <button class="btn btn-ghost btn-sm" id="printBtn" title="Print / save these notes">🖨 Print</button>
         <a href="index.html" class="btn btn-secondary btn-sm">← Home</a>
         <a href="mycode.html" class="btn btn-ghost btn-sm">My Code</a>
       </div>
@@ -98,6 +100,7 @@
           <section class="panel message-panel" id="messagePanel">
             <div class="panel-header" style="padding:8px 14px;">
               <span>What Happened &amp; Why</span>
+              <button class="btn btn-ghost btn-sm" id="speakBtn" title="Listen to this step">🔊 Listen</button>
               <span id="phaseChip" class="phase-chip">—</span>
             </div>
             <div class="panel-body" id="messageBody" style="padding:10px 14px;"></div>
@@ -130,6 +133,10 @@
         </div>
 
         <div id="finalMessage" class="final-bar"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" id="markUnderstoodBtn">✓ I understood this</button>
+          <a class="btn btn-secondary" id="nextTopicBtn" href="index.html">Next topic →</a>
+        </div>
       </main>
 
       <aside class="ref-rail">
@@ -188,6 +195,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/lesson.js?v=20241223_26"></script>
+  <script type="module" src="js/lesson.js?v=20241223_27"></script>
 </body>
 </html>

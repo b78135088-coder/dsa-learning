@@ -4,7 +4,7 @@
  */
 
 import { getAllUnits, getTopicProgress, searchTopics } from './syllabus.js?v=20241223_2';
-import { $, $$, createElement, debounce, escapeHtml } from './common.js';
+import { $, $$, createElement, debounce, escapeHtml } from './common.js?v=20241223_4';
 
 // ========================================
 // DOM Elements

@@ -404,6 +404,54 @@ function makePanelMovable(panel) {
 }
 
 // ========================================
+// Theme (light/dark) — auto-applied on load, #themeToggle button wired anywhere
+// ========================================
+
+try {
+  const savedTheme = localStorage.getItem('dsa_theme');
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+} catch {}
+
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = cur;
+  try { localStorage.setItem('dsa_theme', cur); } catch {}
+  return cur;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // common.js can be loaded twice on a page (versioned + unversioned URLs via
+  // player.js) — wire the toggle only once or a click would toggle twice.
+  if (window.__dsaThemeWired) return;
+  window.__dsaThemeWired = true;
+  document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
+});
+
+// ========================================
+// Read-aloud tutor (browser speech synthesis, free, no server)
+// ========================================
+
+function speakText(text) {
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      return false;
+    }
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+    if (!clean) return false;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch { return false; }
+}
+
+function stopSpeaking() {
+  try { window.speechSynthesis?.cancel(); } catch {}
+}
+
+// ========================================
 // Export
 // ========================================
 
@@ -418,10 +466,11 @@ window.DSA.utils = {
   debounce, throttle,
   highlightCode, escapeHtml,
   makePanelMovable,
+  toggleTheme, speakText, stopSpeaking,
   EventEmitter
 };
 
 export { $, $$, createElement, html, getUrlParam, setUrlParam, storage,
   formatNumber, formatArray, formatValue, formatTime,
   getPointerColor, getPointerLabel, animate, stagger,
-  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, EventEmitter };
+  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, EventEmitter };

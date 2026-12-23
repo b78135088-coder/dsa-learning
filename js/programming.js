@@ -6,7 +6,7 @@
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
 import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor } from './common.js?v=20241223_2';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage } from './common.js?v=20241223_4';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 
@@ -15,11 +15,24 @@ let currentLang = 'java';
 let currentSlug = null;
 let player = null;
 let allVarNames = [];
+let currentSpeakText = '';
 
 const flat = [];
 PROGRAMMING_UNITS.forEach((unit) => {
   unit.topics.forEach((lesson) => flat.push({ unit, lesson, index: flat.length }));
 });
+
+function progProgress() {
+  try { return storage.get('programming_progress', {}) || {}; } catch { return {}; }
+}
+
+function refreshUnderstoodButton() {
+  const btn = els.markUnderstoodBtn;
+  if (!btn || !currentSlug) return;
+  const p = progProgress();
+  const understood = !!(p[currentSlug] && p[currentSlug].status === 'understood');
+  btn.textContent = understood ? '✓ Understood (click to undo)' : '✓ I understood this';
+}
 
 function entryBySlug(slug) {
   return flat.find((f) => f.lesson.slug === slug) || flat[0];
@@ -287,6 +300,9 @@ function renderCode() {
 // ---------------------------------------------------------------------------
 function onStepChange(state) {
   const { step, currentStep, totalSteps, progress, isAtStart, isAtEnd } = state;
+  currentSpeakText = step ? ((step.message || '') + '. ' + (step.description || '')) : '';
+  stopSpeaking();
+  if (els.speakBtn) els.speakBtn.textContent = '🔊 Listen';
   els.currentStep.textContent = currentStep + 1;
   els.totalSteps.textContent = totalSteps;
   els.progressFill.style.width = (progress * 100) + '%';
@@ -396,6 +412,8 @@ function renderLesson(slug) {
   els.prevLesson.textContent = idx > 0 ? '← ' + flat[idx - 1].lesson.title : '← Previous lesson';
   els.nextLesson.textContent = idx < flat.length - 1 ? flat[idx + 1].lesson.title + ' →' : 'Next lesson →';
 
+  refreshUnderstoodButton();
+
   if (window.history && window.history.replaceState) {
     window.history.replaceState({}, '', '?topic=' + lesson.slug);
   }
@@ -456,6 +474,9 @@ function init() {
     codeEditor: $('#codeEditor'),
     languageSelect: $('#languageSelect'),
     copyCodeBtn: $('#copyCodeBtn'),
+    markUnderstoodBtn: $('#markUnderstoodBtn'),
+    speakBtn: $('#speakBtn'),
+    printBtn: $('#printBtn'),
     timeComplexity: $('#timeComplexity'),
     spaceComplexity: $('#spaceComplexity'),
     complexityExplain: $('#complexityExplain'),
@@ -512,6 +533,19 @@ function init() {
     if (els.outputBody) els.outputBody.innerHTML = '<div class="stage-placeholder"><p>Output cleared — press Play or Next to rebuild it step by step</p></div>';
   });
   els.resetView?.addEventListener('click', () => { if (els.stageCanvas) els.stageCanvas.scrollLeft = 0; });
+  els.markUnderstoodBtn?.addEventListener('click', () => {
+    const p = progProgress();
+    const understoodNow = !!(p[currentSlug] && p[currentSlug].status === 'understood');
+    p[currentSlug] = { status: understoodNow ? 'viewed' : 'understood' };
+    storage.set('programming_progress', p);
+    refreshUnderstoodButton();
+  });
+  els.printBtn?.addEventListener('click', () => window.print());
+  els.speakBtn?.addEventListener('click', () => {
+    const speaking = speakText(currentSpeakText);
+    els.speakBtn.textContent = speaking ? '⏹ Stop' : '🔊 Listen';
+  });
+
   els.prevLesson?.addEventListener('click', () => {
     const i = flat.findIndex((f) => f.lesson.slug === currentSlug);
     if (i > 0) renderLesson(flat[i - 1].lesson.slug);
