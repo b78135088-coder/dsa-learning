@@ -6,6 +6,7 @@
 import { AnimationPlayer } from './player.js?v=20241223_19';
 import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, narrationForStep, wirePrintControls } from './common.js?v=20241223_6';
 import { TUTOR_NOTES, SIMPLE_NOTES, COMPLEXITIES } from './topic-data.js?v=20241223_1';
+import { LEETCODE_PRACTICE } from './leetcode-data.js?v=20241223_1';
 
 // Dynamically import syllabus with cache busting
 let syllabusModule = null;
@@ -5943,6 +5944,8 @@ async function init() {
     stepLogicBody: $('#stepLogicBody'),
     finalMessage: $('#finalMessage'),
     whyBody: $('#whyBody'),
+    leetcodeBody: $('#leetcodeBody'),
+    leetcodePanel: $('#leetcodePanel'),
     phaseChip: $('#phaseChip'),
     playLabel: $('#playLabel'),
     copyCodeBtn: $('#copyCodeBtn'),
@@ -6284,6 +6287,25 @@ async function runAlgorithmWithInput(inputStr) {
 
 function getProblemEntry(slug) { return DEFAULT_PROBLEMS[slug] || {}; }
 
+function renderLeetCodePractice(slug) {
+  const body = els.leetcodeBody;
+  const panel = els.leetcodePanel;
+  if (!body) return;
+  const entry = LEETCODE_PRACTICE[slug];
+  if (!entry) {
+    if (panel) panel.style.display = 'none';
+    return;
+  }
+  if (panel) panel.style.display = '';
+  const rows = (entry.problems || []).map((p) =>
+    '<div class="lc-row"><span class="lc-badge ' + p.d.toLowerCase() + '">' + escapeHtml(p.d) + '</span><div><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">' + p.n + '. ' + escapeHtml(p.t) + ' ↗</a><div class="lc-hint">' + escapeHtml(p.hint) + '</div></div></div>'
+  ).join('');
+  body.innerHTML =
+    '<p class="lc-note" style="margin:0 0 8px;">Solve in this order — clear the Easys before touching the Hard. Free problems only; links open LeetCode.</p>' +
+    (rows ? '<div class="lc-list">' + rows + '</div>' : '') +
+    (entry.note ? '<p class="lc-note" style="margin:8px 0 0;">' + escapeHtml(entry.note) + '</p>' : '');
+}
+
 function renderApproachAndWhy(slug) {
   const entry = getProblemEntry(slug);
   const topic = currentTopic || {};
@@ -6308,6 +6330,7 @@ function renderApproachAndWhy(slug) {
       els.whyBody.innerHTML = `<p><b class="why-q">Why it works:</b> ${escapeHtml(firstParas)}</p><p>Watch each step: the code line, boxes/pointers, live calculation, variables and output highlight together.</p>`;
     }
   }
+  renderLeetCodePractice(slug);
 }
 
 function topicStages(slug) {

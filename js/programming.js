@@ -9,6 +9,7 @@ import { AnimationPlayer } from './player.js?v=20241223_19';
 import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage, narrationForStep, wirePrintControls } from './common.js?v=20241223_6';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
+import { PROGRAMMING_PRACTICE } from './leetcode-data.js?v=20241223_1';
 
 let els = {};
 let currentLang = 'java';
@@ -332,6 +333,25 @@ function onStepChange(state) {
 // ---------------------------------------------------------------------------
 // Lesson rendering
 // ---------------------------------------------------------------------------
+function renderLeetCodePractice(slug) {
+  const body = els.leetcodeBody;
+  const panel = els.leetcodePanel;
+  if (!body) return;
+  const entry = PROGRAMMING_PRACTICE[slug];
+  if (!entry) {
+    if (panel) panel.style.display = 'none';
+    return;
+  }
+  if (panel) panel.style.display = '';
+  const rows = (entry.problems || []).map((p) =>
+    '<div class="lc-row"><span class="lc-badge ' + p.d.toLowerCase() + '">' + escapeHtml(p.d) + '</span><div><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">' + p.n + '. ' + escapeHtml(p.t) + ' ↗</a><div class="lc-hint">' + escapeHtml(p.hint) + '</div></div></div>'
+  ).join('');
+  body.innerHTML =
+    '<p class="lc-note" style="margin:0 0 8px;">Solve in this order — clear the Easys before touching the Hard. Free problems only; links open LeetCode. Solve in Java first, then redo in the other language tabs.</p>' +
+    (rows ? '<div class="lc-list">' + rows + '</div>' : '') +
+    (entry.note ? '<p class="lc-note" style="margin:8px 0 0;">' + escapeHtml(entry.note) + '</p>' : '');
+}
+
 function complexityExplainText(cx) {
   if (!cx) return '';
   const t = String(cx.time || '');
@@ -380,6 +400,9 @@ function renderLesson(slug) {
       ? '<p style="margin-top:10px;"><b class="why-q">Common mistakes:</b></p><ul class="prog-list">' +
         lesson.mistakes.map((m) => '<li>' + escapeHtml(m) + '</li>').join('') + '</ul>'
       : '');
+
+  // LeetCode Practice panel (language-angle picks, or an honest note)
+  renderLeetCodePractice(lesson.slug);
 
   // Complexity panel
   els.timeComplexity.textContent = cx ? cx.time : '—';
@@ -497,6 +520,8 @@ function init() {
     spaceComplexity: $('#spaceComplexity'),
     complexityExplain: $('#complexityExplain'),
     whyBody: $('#whyBody'),
+    leetcodeBody: $('#leetcodeBody'),
+    leetcodePanel: $('#leetcodePanel'),
     prevLesson: $('#prevLesson'),
     nextLesson: $('#nextLesson'),
   };

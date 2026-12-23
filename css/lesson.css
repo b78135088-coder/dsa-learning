@@ -1245,6 +1245,18 @@ body {
 .simple-box p:last-child { margin-bottom: 0; }
 .simple-box b { color: var(--success, #22c55e); }
 
+/* LeetCode Practice panel (DSA + Programming lessons) */
+.lc-list { display: flex; flex-direction: column; gap: 6px; }
+.lc-row { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+.lc-row a { color: var(--text); font-weight: 600; text-decoration: none; font-size: 0.86rem; line-height: 1.35; }
+.lc-row a:hover { color: var(--primary); text-decoration: underline; }
+.lc-badge { flex: none; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; margin-top: 1px; }
+.lc-badge.easy { color: #16a34a; }
+.lc-badge.medium { color: #d97706; }
+.lc-badge.hard { color: #dc2626; }
+.lc-hint { color: var(--text-muted); font-size: 0.8rem; line-height: 1.45; margin-top: 2px; }
+.lc-note { color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
+
 /* Movable/resizable panels (Tier 1): Code, Visualization, Output, Steps (DSA) + Code (Programming) */
 .movable-panel { position: relative; }
 .movable-panel .panel-header { cursor: grab; touch-action: none; }
