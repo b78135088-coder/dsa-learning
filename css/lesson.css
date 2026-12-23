@@ -1235,6 +1235,28 @@ body {
 .output-preview-note { font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-muted); background: rgba(59,130,246,.10); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
 .gfg-source { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
 .gfg-source a { color: var(--primary); font-weight: 600; }
+
+/* ========================================
+   Programming section (Java / Python / C++)
+   ======================================== */
+.prog-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.prog-sidebar { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.prog-unit-head { font-size: 0.72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 10px 8px 4px; }
+.prog-topic-btn { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 3px solid transparent; color: var(--text); font: inherit; font-size: 0.83rem; padding: 7px 10px; border-radius: 6px; cursor: pointer; line-height: 1.35; }
+.prog-topic-btn:hover { background: rgba(255,255,255,.04); }
+.prog-topic-btn.active { background: rgba(59,130,246,.14); border-left-color: var(--primary); color: #bfdbfe; font-weight: 600; }
+.lang-tabs { display: flex; gap: 6px; }
+.lang-tab { font: inherit; font-size: 0.8rem; font-weight: 600; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; }
+.lang-tab:hover { color: var(--text); border-color: var(--border-light); }
+.lang-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.prog-code { max-height: 640px; }
+.prog-output { white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.6; }
+.prog-list { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 0.88rem; }
+.prog-list li { margin-bottom: 6px; }
+@media (max-width: 900px) {
+  .prog-layout { grid-template-columns: 1fr; }
+  .prog-sidebar { position: static; max-height: none; }
+}
 .code-panel.code-floating { position: fixed !important; z-index: 60; margin: 0; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
 .code-panel.code-resized .code-body-scroll { overflow-y: auto; }
 .why-panel-compact .panel-body { max-height: 240px; overflow-y: auto; }
