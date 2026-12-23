@@ -1227,6 +1227,11 @@ body {
 .code-body-scroll { max-height: 520px; overflow-y: auto; }
 .code-editor { max-height: none; }
 .steps-panel-compact .panel-body { max-height: 280px; overflow-y: auto; }
+/* Steps/Complexity/Why/LeetCode panels now live in the wide main column:
+   spread their lists across the available width instead of one narrow stack. */
+.ref-main .steps-panel-compact .panel-body { max-height: 460px; }
+.ref-main .steps-panel-compact .steps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+.ref-main .lc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 .code-panel .panel-header { cursor: grab; touch-action: none; }
 .code-panel .panel-header:active { cursor: grabbing; }
 #codeResizeGrip, .panel-resize-grip { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; z-index: 6; background: linear-gradient(135deg, transparent 50%, var(--border-light) 50%, var(--border-light) 62%, transparent 62%, transparent 74%, var(--border-light) 74%, var(--border-light) 86%, transparent 86%); border-bottom-right-radius: var(--radius); }
