@@ -3,7 +3,7 @@
  * Handles topic loading, player integration, and UI updates
  */
 
-import { AnimationPlayer } from './player.js?v=20241222_18';
+import { AnimationPlayer } from './player.js?v=20241223_19';
 import { $, $$, createElement, debounce, highlightCode, getPointerColor } from './common.js';
 
 // Dynamically import syllabus with cache busting
@@ -4005,11 +4005,578 @@ vector<int> prim(int n, vector<tuple<int,int,int>>& edges) {
     build(node,l,r,arr) { if(l===r){this.tree[node]=arr[l];return} const mid=(l+r)>>1; this.build(node*2,l,mid,arr); this.build(node*2+1,mid+1,r,arr); this.tree[node]=this.tree[node*2]+this.tree[node*2+1]; }
     query(node,l,r,ql,qr) { if(ql>r||qr<l) return 0; if(ql<=l&&r<=qr) return this.tree[node]; const mid=(l+r)>>1; return this.query(node*2,l,mid,ql,qr)+this.query(node*2+1,mid+1,r,ql,qr); }
 }`
+  },
+  rotatedArraySearch: {
+    java: `int search(int[] a, int t) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] == t) return mid;
+        if (a[mid] >= a[lo]) {               // left half is sorted
+            if (a[lo] <= t && t < a[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {                             // right half is sorted
+            if (a[mid] < t && t <= a[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}`,
+    python: `def search(a, t):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == t: return mid
+        if a[mid] >= a[lo]:                  # left half sorted
+            if a[lo] <= t < a[mid]: hi = mid - 1
+            else: lo = mid + 1
+        else:                                # right half sorted
+            if a[mid] < t <= a[hi]: lo = mid + 1
+            else: hi = mid - 1
+    return -1`,
+    cpp: `int search(vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] == t) return mid;
+        if (a[mid] >= a[lo]) {               // left half sorted
+            if (a[lo] <= t && t < a[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {                             // right half sorted
+            if (a[mid] < t && t <= a[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}`,
+    javascript: `function search(a, t) {
+    let lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (a[mid] === t) return mid;
+        if (a[mid] >= a[lo]) {               // left half sorted
+            if (a[lo] <= t && t < a[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {                             // right half sorted
+            if (a[mid] < t && t <= a[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}`
+  },
+  binarySearchAnswer: {
+    java: `boolean feasible(int x) {
+    // can x work? e.g. "can we finish within x days?"
+    return true;
+}
+// smallest x in [lo, hi] with feasible(x) == true
+int searchOnAnswer(int lo, int hi) {
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (feasible(mid)) hi = mid;     // try to go smaller
+        else lo = mid + 1;               // x is too small
+    }
+    return lo;
+}`,
+    python: `def feasible(x):
+    # can x work? e.g. "can we finish within x days?"
+    return True
+
+# smallest x in [lo, hi] with feasible(x) == True
+def search_on_answer(lo, hi):
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if feasible(mid):
+            hi = mid        # try to go smaller
+        else:
+            lo = mid + 1    # x is too small
+    return lo`,
+    cpp: `bool feasible(int x) {
+    // can x work? e.g. "can we finish within x days?"
+    return true;
+}
+// smallest x in [lo, hi] with feasible(x) == true
+int searchOnAnswer(int lo, int hi) {
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (feasible(mid)) hi = mid;     // try to go smaller
+        else lo = mid + 1;               // x is too small
+    }
+    return lo;
+}`,
+    javascript: `function feasible(x) {
+    // can x work? e.g. "can we finish within x days?"
+    return true;
+}
+// smallest x in [lo, hi] with feasible(x) == true
+function searchOnAnswer(lo, hi) {
+    while (lo < hi) {
+        const mid = lo + Math.floor((hi - lo) / 2);
+        if (feasible(mid)) hi = mid;     // try to go smaller
+        else lo = mid + 1;               // x is too small
+    }
+    return lo;
+}`
+  },
+  bigOBasics: {
+    java: `public class BigO {
+    // O(1): same work for any n
+    static int first(int[] a) { return a[0]; }
+    // O(log n): search space halves each step
+    static int search(int[] a, int t) {
+        int lo = 0, hi = a.length - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) / 2;
+            if (a[mid] == t) return mid;
+            if (a[mid] < t) lo = mid + 1; else hi = mid - 1;
+        }
+        return -1;
+    }
+    // O(n): one pass over the input
+    static int sum(int[] a) {
+        int s = 0;
+        for (int x : a) s += x;
+        return s;
+    }
+    // O(n^2): nested loops - work grows much faster
+    static int pairs(int[] a) {
+        int c = 0;
+        for (int i = 0; i < a.length; i++)
+            for (int j = 0; j < a.length; j++) c++;
+        return c;
+    }
+}`,
+    python: `def first(a):
+    return a[0]                      # O(1)
+
+def search(a, t):                    # O(log n): halves each step
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] == t: return mid
+        if a[mid] < t: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+
+def total(a):                        # O(n): one pass
+    s = 0
+    for x in a: s += x
+    return s
+
+def pairs(a):                        # O(n^2): nested loops
+    c = 0
+    for i in range(len(a)):
+        for j in range(len(a)): c += 1
+    return c`,
+    cpp: `int first(vector<int>& a) { return a[0]; }   // O(1)
+
+// O(log n): halves each step
+int search(vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] == t) return mid;
+        if (a[mid] < t) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+int sum(vector<int>& a) {            // O(n): one pass
+    int s = 0;
+    for (int x : a) s += x;
+    return s;
+}
+int pairs(vector<int>& a) {          // O(n^2): nested loops
+    int c = 0;
+    for (int i = 0; i < (int)a.size(); i++)
+        for (int j = 0; j < (int)a.size(); j++) c++;
+    return c;
+}`,
+    javascript: `const first = a => a[0];              // O(1)
+
+function search(a, t) {                 // O(log n): halves each step
+    let lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (a[mid] === t) return mid;
+        if (a[mid] < t) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+function total(a) {                     // O(n): one pass
+    let s = 0;
+    for (const x of a) s += x;
+    return s;
+}
+function pairs(a) {                     // O(n^2): nested loops
+    let c = 0;
+    for (let i = 0; i < a.length; i++)
+        for (let j = 0; j < a.length; j++) c++;
+    return c;
+}`
+  },
+  amortizedAnalysis: {
+    java: `public class DynArray {
+    int[] a = new int[1];
+    int size = 0;
+    void add(int x) {
+        if (size == a.length) {            // full: grow to double size
+            int[] b = new int[a.length * 2];
+            for (int i = 0; i < size; i++) b[i] = a[i];  // copy all (rare, costly)
+            a = b;
+        }
+        a[size++] = x;                     // usually O(1)
+    }
+    // Total copies for n adds is under 2n,
+    // so the average (amortized) cost per add is O(1).
+}`,
+    python: `class DynArray:
+    def __init__(self):
+        self.a = [0]
+        self.size = 0
+    def add(self, x):
+        if self.size == len(self.a):        # grow to double size
+            b = [0] * (len(self.a) * 2)
+            for i in range(self.size):
+                b[i] = self.a[i]            # copy all (rare, costly)
+            self.a = b
+        self.a[self.size] = x               # usually O(1)
+        self.size += 1
+# Total copies under 2n -> amortized O(1) per add`,
+    cpp: `struct DynArray {
+    vector<int> a{0};
+    int sz = 0;
+    void add(int x) {
+        if (sz == (int)a.size()) {          // grow to double size
+            vector<int> b(a.size() * 2);
+            for (int i = 0; i < sz; i++) b[i] = a[i];  // copy all (rare)
+            a = b;
+        }
+        a[sz++] = x;                        // usually O(1)
+    }
+};`,
+    javascript: `class DynArray {
+    constructor() { this.a = [0]; this.size = 0; }
+    add(x) {
+        if (this.size === this.a.length) {  // grow to double size
+            const b = new Array(this.a.length * 2);
+            for (let i = 0; i < this.size; i++) b[i] = this.a[i]; // copy all (rare)
+            this.a = b;
+        }
+        this.a[this.size++] = x;            // usually O(1)
+    }
+}`
+  },
+  arrayTraversal: {
+    java: `void traverse(int[] arr) {
+    int sum = 0;
+    int max = arr[0];
+    for (int i = 0; i < arr.length; i++) {
+        int x = arr[i];
+        System.out.println(i + ": " + x);
+        sum += x;
+        if (x > max) max = x;
+    }
+    System.out.println("sum=" + sum + ", max=" + max);
+}`,
+    python: `def traverse(arr):
+    total = 0
+    mx = arr[0]
+    for i in range(len(arr)):
+        x = arr[i]
+        print(str(i) + ": " + str(x))
+        total += x
+        if x > mx: mx = x
+    print("sum=" + str(total) + ", max=" + str(mx))`,
+    cpp: `void traverse(vector<int>& arr) {
+    int sum = 0, mx = arr[0];
+    for (int i = 0; i < (int)arr.size(); i++) {
+        int x = arr[i];
+        cout << i << ": " << x << endl;
+        sum += x;
+        if (x > mx) mx = x;
+    }
+    cout << "sum=" << sum << ", max=" << mx;
+}`,
+    javascript: `function traverse(arr) {
+    let sum = 0;
+    let max = arr[0];
+    for (let i = 0; i < arr.length; i++) {
+        const x = arr[i];
+        console.log(i + ": " + x);
+        sum += x;
+        if (x > max) max = x;
+    }
+    console.log("sum=" + sum + ", max=" + max);
+}`
+  },
+  matrixTraversal: {
+    java: `void traverse(int[][] m) {
+    int sum = 0;
+    for (int r = 0; r < m.length; r++) {          // rows
+        for (int c = 0; c < m[0].length; c++) {   // columns
+            sum += m[r][c];
+            System.out.println(m[r][c]);
+        }
+    }
+    // Row-major order. Diagonal cells are where r == c.
+}`,
+    python: `def traverse(m):
+    total = 0
+    for r in range(len(m)):
+        for c in range(len(m[0])):
+            total += m[r][c]
+            print(m[r][c])
+    # Row-major order. Diagonal cells are where r == c.`,
+    cpp: `void traverse(vector<vector<int>>& m) {
+    int sum = 0;
+    for (int r = 0; r < (int)m.size(); r++)
+        for (int c = 0; c < (int)m[0].size(); c++) {
+            sum += m[r][c];
+            cout << m[r][c] << " ";
+        }
+    // Row-major order. Diagonal cells are where r == c.
+}`,
+    javascript: `function traverse(m) {
+    let sum = 0;
+    for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[0].length; c++) {
+            sum += m[r][c];
+            console.log(m[r][c]);
+        }
+    }
+    // Row-major order. Diagonal cells are where r == c.
+}`
+  },
+  firstLastOccurrence: {
+    java: `int first(int[] a, int t) {          // lower bound
+    int lo = 0, hi = a.length - 1, ans = -1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] >= t) {
+            if (a[mid] == t) ans = mid;
+            hi = mid - 1;                    // keep searching left
+        } else lo = mid + 1;
+    }
+    return ans;
+}
+int last(int[] a, int t) {           // upper bound - 1
+    int lo = 0, hi = a.length - 1, ans = -1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] <= t) {
+            if (a[mid] == t) ans = mid;
+            lo = mid + 1;                    // keep searching right
+        } else hi = mid - 1;
+    }
+    return ans;
+}`,
+    python: `def first(a, t):
+    lo, hi, ans = 0, len(a) - 1, -1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] >= t:
+            if a[mid] == t: ans = mid
+            hi = mid - 1
+        else:
+            lo = mid + 1
+    return ans
+
+def last(a, t):
+    lo, hi, ans = 0, len(a) - 1, -1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if a[mid] <= t:
+            if a[mid] == t: ans = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return ans`,
+    cpp: `int first(vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1, ans = -1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] >= t) {
+            if (a[mid] == t) ans = mid;
+            hi = mid - 1;
+        } else lo = mid + 1;
+    }
+    return ans;
+}
+int last(vector<int>& a, int t) {
+    int lo = 0, hi = (int)a.size() - 1, ans = -1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        if (a[mid] <= t) {
+            if (a[mid] == t) ans = mid;
+            lo = mid + 1;
+        } else hi = mid - 1;
+    }
+    return ans;
+}`,
+    javascript: `function first(a, t) {
+    let lo = 0, hi = a.length - 1, ans = -1;
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (a[mid] >= t) {
+            if (a[mid] === t) ans = mid;
+            hi = mid - 1;
+        } else lo = mid + 1;
+    }
+    return ans;
+}
+function last(a, t) {
+    let lo = 0, hi = a.length - 1, ans = -1;
+    while (lo <= hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (a[mid] <= t) {
+            if (a[mid] === t) ans = mid;
+            lo = mid + 1;
+        } else hi = mid - 1;
+    }
+    return ans;
+}`
+  },
+  graphRepresentation: {
+    java: `Map<String, List<String>> adj = new HashMap<>();
+void addEdge(String u, String v) {
+    adj.computeIfAbsent(u, k -> new ArrayList<>()).add(v);
+    adj.computeIfAbsent(v, k -> new ArrayList<>()).add(u); // undirected
+}
+// Adjacency list: memory O(V + E), neighbors are quick to visit.
+// Adjacency matrix: memory O(V^2), every pair checked in O(1).`,
+    python: `from collections import defaultdict
+adj = defaultdict(list)
+def add_edge(u, v):
+    adj[u].append(v)
+    adj[v].append(u)   # undirected
+# Adjacency list: memory O(V + E), neighbors quick to visit.
+# Adjacency matrix: memory O(V^2), every pair checked in O(1).`,
+    cpp: `unordered_map<string, vector<string>> adj;
+void addEdge(string u, string v) {
+    adj[u].push_back(v);
+    adj[v].push_back(u); // undirected
+}
+// Adjacency list: memory O(V + E), neighbors quick to visit.
+// Adjacency matrix: memory O(V^2), every pair checked in O(1).`,
+    javascript: `const adj = new Map();
+function addEdge(u, v) {
+    if (!adj.has(u)) adj.set(u, []);
+    if (!adj.has(v)) adj.set(v, []);
+    adj.get(u).push(v);
+    adj.get(v).push(u); // undirected
+}
+// Adjacency list: memory O(V + E), neighbors quick to visit.
+// Adjacency matrix: memory O(V^2), every pair checked in O(1).`
   }
 };
 
 // ========================================
-// Complete Problem Definitions for All 71 Topics
+// GeeksforGeeks reference article per topic
+// (order/source: GFG DSA Tutorial page; content rewritten in own short words)
+// ========================================
+
+const GFG_SOURCE = {
+  'big-o-basics': 'https://www.geeksforgeeks.org/dsa/asymptotic-notation-and-analysis-based-on-input-size-of-algorithms/',
+  'amortized-analysis': 'https://www.geeksforgeeks.org/dsa/analysis-of-algorithms/',
+  'recursion-basics': 'https://www.geeksforgeeks.org/dsa/introduction-to-recursion-2/',
+  'gcd-euclid': 'https://www.geeksforgeeks.org/dsa/program-to-find-gcd-or-hcf-of-two-numbers/',
+  'array-traversal': 'https://www.geeksforgeeks.org/dsa/introduction-to-arrays-data-structure-and-algorithm-tutorials/',
+  'kadane': 'https://www.geeksforgeeks.org/dsa/largest-sum-contiguous-subarray/',
+  'matrix-traversal': 'https://www.geeksforgeeks.org/dsa/introduction-to-matrix-or-grid-data-structure-and-algorithms-tutorial/',
+  'linear-search': 'https://www.geeksforgeeks.org/dsa/linear-search/',
+  'binary-search': 'https://www.geeksforgeeks.org/dsa/binary-search/',
+  'lower-upper-bounds': 'https://www.geeksforgeeks.org/dsa/implement-lower-bound/',
+  'first-last-occurrence': 'https://www.geeksforgeeks.org/dsa/count-number-of-occurrences-or-frequency-in-a-sorted-array/',
+  'rotated-array-search': 'https://www.geeksforgeeks.org/dsa/search-an-element-in-a-sorted-and-pivoted-array/',
+  'binary-search-answer': 'https://www.geeksforgeeks.org/dsa/searching-algorithms/',
+  'bubble-sort': 'https://www.geeksforgeeks.org/dsa/bubble-sort/',
+  'insertion-sort': 'https://www.geeksforgeeks.org/dsa/insertion-sort/',
+  'merge-intervals': 'https://www.geeksforgeeks.org/dsa/merging-intervals/',
+  'meeting-rooms': 'https://www.geeksforgeeks.org/dsa/meeting-rooms-check-if-a-person-can-attend-all-meetings/',
+  'move-zeroes': 'https://www.geeksforgeeks.org/dsa/move-zeroes-end-array/',
+  'quick-sort': 'https://www.geeksforgeeks.org/dsa/quick-sort-algorithm/',
+  'merge-sort': 'https://www.geeksforgeeks.org/dsa/merge-sort/',
+  'bit-operations': 'https://www.geeksforgeeks.org/dsa/introduction-to-bitwise-algorithms-data-structures-and-algorithms-tutorial/',
+  'hash-map-basics': 'https://www.geeksforgeeks.org/dsa/introduction-to-hashing-2/',
+  'frequency-count': 'https://www.geeksforgeeks.org/dsa/counting-frequencies-of-array-elements/',
+  'frequency-table': 'https://www.geeksforgeeks.org/dsa/counting-frequencies-of-array-elements/',
+  'two-sum': 'https://www.geeksforgeeks.org/dsa/check-if-pair-with-given-sum-exists-in-array/',
+  'group-anagrams': 'https://www.geeksforgeeks.org/dsa/group-anagrams/',
+  'longest-consecutive': 'https://www.geeksforgeeks.org/dsa/longest-consecutive-subsequence/',
+  'two-pointers': 'https://www.geeksforgeeks.org/dsa/two-pointers-technique/',
+  'sliding-window': 'https://www.geeksforgeeks.org/dsa/window-sliding-technique/',
+  'longest-substring': 'https://www.geeksforgeeks.org/dsa/length-of-the-longest-substring-without-repeating-characters/',
+  'prefix-sums': 'https://www.geeksforgeeks.org/dsa/prefix-sum-array-implementation-applications-competitive-programming/',
+  'subarray-sum-k': 'https://www.geeksforgeeks.org/dsa/number-subarrays-sum-exactly-equal-k/',
+  'prefix-sum-map': 'https://www.geeksforgeeks.org/dsa/understanding-prefix-sums/',
+  'subsets': 'https://www.geeksforgeeks.org/dsa/backtracking-to-find-all-subsets/',
+  'permutations': 'https://www.geeksforgeeks.org/dsa/write-a-c-program-to-print-all-permutations-of-a-given-string/',
+  'combinations': 'https://www.geeksforgeeks.org/dsa/introduction-to-backtracking-2/',
+  'backtracking-basics': 'https://www.geeksforgeeks.org/dsa/introduction-to-backtracking-2/',
+  'combination-sum': 'https://www.geeksforgeeks.org/dsa/combination-sum/',
+  'word-search': 'https://www.geeksforgeeks.org/dsa/check-if-a-word-exists-in-a-grid-or-not/',
+  'singly-linked-list': 'https://www.geeksforgeeks.org/dsa/singly-linked-list-tutorial/',
+  'doubly-linked-list': 'https://www.geeksforgeeks.org/dsa/doubly-linked-list/',
+  'list-reverse': 'https://www.geeksforgeeks.org/dsa/reverse-a-linked-list/',
+  'list-middle': 'https://www.geeksforgeeks.org/dsa/write-a-c-function-to-print-the-middle-of-the-linked-list/',
+  'cycle-detection': 'https://www.geeksforgeeks.org/dsa/detect-loop-in-a-linked-list/',
+  'merge-sorted-lists': 'https://www.geeksforgeeks.org/dsa/introduction-to-linked-list-data-structure/',
+  'stack-operations': 'https://www.geeksforgeeks.org/dsa/introduction-to-stack-data-structure-and-algorithm-tutorials/',
+  'balanced-parentheses': 'https://www.geeksforgeeks.org/dsa/check-for-balanced-parentheses-in-an-expression/',
+  'monotonic-stack': 'https://www.geeksforgeeks.org/dsa/next-greater-element/',
+  'next-greater-element': 'https://www.geeksforgeeks.org/dsa/next-greater-element/',
+  'queue-operations': 'https://www.geeksforgeeks.org/dsa/introduction-to-queue-data-structure-and-algorithm-tutorials/',
+  'deque-operations': 'https://www.geeksforgeeks.org/dsa/deque-data-structure/',
+  'sliding-window-max': 'https://www.geeksforgeeks.org/dsa/sliding-window-maximum-maximum-of-all-subarrays-of-size-k/',
+  'binary-tree-traversals': 'https://www.geeksforgeeks.org/dsa/inorder-traversal-of-binary-tree/',
+  'level-order': 'https://www.geeksforgeeks.org/dsa/level-order-tree-traversal/',
+  'tree-height-diameter': 'https://www.geeksforgeeks.org/dsa/diameter-of-a-binary-tree/',
+  'tree-balance': 'https://www.geeksforgeeks.org/dsa/how-to-determine-if-a-binary-tree-is-balanced/',
+  'lca': 'https://www.geeksforgeeks.org/dsa/lowest-common-ancestor-binary-tree-set-1/',
+  'bst-search-insert': 'https://www.geeksforgeeks.org/dsa/binary-search-tree-set-1-search-and-insertion/',
+  'bst-validate': 'https://www.geeksforgeeks.org/dsa/a-program-to-check-if-a-binary-tree-is-bst-or-not/',
+  'bst-kth-smallest': 'https://www.geeksforgeeks.org/dsa/find-k-th-smallest-element-in-bst-order-statistics-in-bst/',
+  'min-heap': 'https://www.geeksforgeeks.org/dsa/binary-heap/',
+  'max-heap': 'https://www.geeksforgeeks.org/dsa/binary-heap/',
+  'heap-operations': 'https://www.geeksforgeeks.org/dsa/binary-heap/',
+  'priority-queue': 'https://www.geeksforgeeks.org/dsa/priority-queue-set-1-introduction/',
+  'kth-largest': 'https://www.geeksforgeeks.org/dsa/kth-largest-element-in-an-array/',
+  'merge-sorted-lists-heap': 'https://www.geeksforgeeks.org/dsa/merge-k-sorted-arrays/',
+  'graph-representation': 'https://www.geeksforgeeks.org/dsa/graph-and-its-representations/',
+  'bfs': 'https://www.geeksforgeeks.org/dsa/breadth-first-search-or-bfs-for-a-graph/',
+  'dfs': 'https://www.geeksforgeeks.org/dsa/depth-first-search-or-dfs-for-a-graph/',
+  'number-of-islands': 'https://www.geeksforgeeks.org/dsa/find-the-number-of-islands-using-dfs/',
+  'connected-components': 'https://www.geeksforgeeks.org/dsa/connected-components-in-an-undirected-graph/',
+  'cycle-detection-graph': 'https://www.geeksforgeeks.org/dsa/detect-cycle-undirected-graph/',
+  'topological-sort': 'https://www.geeksforgeeks.org/dsa/topological-sorting/',
+  'course-schedule': 'https://www.geeksforgeeks.org/dsa/find-whether-it-is-possible-to-finish-all-tasks-or-not-from-given-dependencies/',
+  'dijkstra': 'https://www.geeksforgeeks.org/dsa/dijkstras-shortest-path-algorithm-greedy-algo-7/',
+  'bellman-ford': 'https://www.geeksforgeeks.org/dsa/bellman-ford-algorithm-dp-23/',
+  'disjoint-sets': 'https://www.geeksforgeeks.org/dsa/introduction-to-disjoint-set-data-structure-or-union-find-algorithm/',
+  'mst': 'https://www.geeksforgeeks.org/dsa/kruskals-minimum-spanning-tree-algorithm-greedy-algo-2/',
+  'greedy-choice': 'https://www.geeksforgeeks.org/dsa/introduction-to-greedy-algorithm-data-structures-and-algorithm-tutorials/',
+  'interval-scheduling': 'https://www.geeksforgeeks.org/dsa/activity-selection-problem-greedy-algo-1/',
+  'dp-basics': 'https://www.geeksforgeeks.org/dsa/introduction-to-dynamic-programming-data-structures-and-algorithm-tutorials/',
+  'memoization': 'https://www.geeksforgeeks.org/dsa/introduction-to-dynamic-programming-data-structures-and-algorithm-tutorials/',
+  'tabulation': 'https://www.geeksforgeeks.org/dsa/introduction-to-dynamic-programming-data-structures-and-algorithm-tutorials/',
+  'space-optimization': 'https://www.geeksforgeeks.org/dsa/introduction-to-dynamic-programming-data-structures-and-algorithm-tutorials/',
+  'climbing-stairs': 'https://www.geeksforgeeks.org/dsa/count-ways-reach-nth-stair/',
+  'house-robber': 'https://www.geeksforgeeks.org/dsa/find-maximum-possible-stolen-value-houses/',
+  'coin-change': 'https://www.geeksforgeeks.org/dsa/coin-change-dp-7/',
+  'lcs': 'https://www.geeksforgeeks.org/dsa/longest-common-subsequence-dp-4/',
+  'grid-dp': 'https://www.geeksforgeeks.org/dsa/count-possible-paths-top-left-bottom-right-nxm-matrix/',
+  'knapsack': 'https://www.geeksforgeeks.org/dsa/0-1-knapsack-problem-dp-10/',
+  'lis': 'https://www.geeksforgeeks.org/dsa/longest-increasing-subsequence-dp-3/',
+  'sieve-eratosthenes': 'https://www.geeksforgeeks.org/dsa/sieve-of-eratosthenes/',
+  'modular-arithmetic': 'https://www.geeksforgeeks.org/dsa/modular-exponentiation-power-in-modular-arithmetic/',
+  'trie': 'https://www.geeksforgeeks.org/dsa/trie-insert-and-search/',
+  'segment-tree': 'https://www.geeksforgeeks.org/dsa/introduction-to-segment-trees-2/',
+  'fenwick-tree': 'https://www.geeksforgeeks.org/dsa/binary-indexed-tree-or-fenwick-tree-2/'
+};
+
+// ========================================
+// Complete Problem Definitions for All Topics
 // ========================================
 
 const DEFAULT_PROBLEMS = {
@@ -4988,7 +5555,7 @@ dp[i][w] = max(dp[i-1][w], val[i-1] + dp[i-1][w-wt[i-1]]) if wt[i-1] ≤ w
 
 **Optimized:** 1D array, iterate weight backwards.`,
     examples: [
-      { input: 'weights=[1,3,4,5], values=[1,4,5,7], capacity=7', output: '9 (items 2+4: weight 3+5=8→exceeds, so items 1+3: 1+5=6 value 1+5=6? Actually items 2+4: 3+5=8>7, items 1+3: 1+4=5 weight, value 6. Max is 9 with items 2+3: weight 3+4=7, value 4+5=9)' }
+      { input: 'weights=[1,3,4,5], values=[1,4,5,7], capacity=7', output: '9 (take items 2 and 3: weight 3+4=7, value 4+5=9)' }
     ],
     defaultInput: ''
   },
@@ -5061,6 +5628,266 @@ dp[i][w] = max(dp[i-1][w], val[i-1] + dp[i-1][w-wt[i-1]]) if wt[i-1] ≤ w
       { input: 'Array: [1,3,5,7,9,11]. Query sum[1..4]', output: '3+5+7+9=24' }
     ],
     defaultInput: ''
+  },
+  'array-traversal': {
+    statement: `Traversing an array means visiting every element exactly once, usually with one loop.
+
+**While visiting, you can:** print each element, add it to a running sum, track the maximum, count matching values, and more.
+
+**Why it matters:** almost every array pattern — prefix sums, two pointers, sliding window, Kadane — starts as this one simple pass.`,
+    examples: [
+      { input: '[5, 2, 9, 1, 5, 6]', output: '0: 5, 1: 2, 2: 9, 3: 1, 4: 5, 5: 6, then sum=28, max=9' },
+      { input: '[4, 4, 4]', output: 'sum=12, max=4' }
+    ],
+    defaultInput: '[5, 2, 9, 1, 5, 6]',
+    why: 'One pass touches each element once, so time is O(n) and only a few extra variables (sum, max, index) are needed — O(1) extra space.'
+  },
+  'frequency-count': {
+    statement: `Count how many times each value appears in an array.
+
+**Method:** use a HashMap. For each value x, store count = map.getOrDefault(x, 0) + 1.
+
+**Result:** a table like {1:1, 2:3, 3:3} — each distinct value with its frequency. Time O(n), space O(u) for u distinct values.`,
+    examples: [
+      { input: '[1, 2, 2, 3, 3, 3]', output: '1:1, 2:2, 3:3' },
+      { input: '[1, 2, 2, 3, 3, 3, 2]', output: '1:1, 2:3, 3:3' }
+    ],
+    defaultInput: '[1, 2, 2, 3, 3, 3, 2]',
+    why: 'A hash map gives O(1) average lookup/insert, so counting all n values costs O(n) total instead of comparing every pair.'
+  },
+  'matrix-traversal': {
+    statement: `Traverse a 2D matrix (grid) cell by cell.
+
+**Row-major order:** outer loop over rows, inner loop over columns — visit m[0][0], m[0][1], ..., then the next row. Total cells = rows × cols, so time is O(rows × cols).
+
+**Diagonal:** cells where row == column (r == c) form the main diagonal.`,
+    examples: [
+      { input: '[[1,2,3],[4,5,6],[7,8,9]]', output: 'Row-major: 1, 2, 3, 4, 5, 6, 7, 8, 9; sum=45; diagonal: 1, 5, 9' }
+    ],
+    defaultInput: '[[1,2,3],[4,5,6],[7,8,9]]',
+    why: 'Two nested loops visit every cell exactly once: O(rows × cols) time and O(1) extra space (besides any output stored).'
+  },
+  'first-last-occurrence': {
+    statement: `In a sorted array with duplicates, find the first and last index of a target value.
+
+**Method:** two binary searches. First search = lower bound (first position where arr[i] >= target). Last search = upper bound − 1 (last position where arr[i] == target).
+
+**Example:** arr = [1, 2, 4, 4, 4, 5, 6], target = 4 → first = 2, last = 4, count = 3. Time O(log n).`,
+    examples: [
+      { input: '[1, 2, 4, 4, 4, 5, 6], target 4', output: 'first=2, last=4, count=3' },
+      { input: '[1, 2, 4, 4, 4, 5, 6], target 5', output: 'first=5, last=5, count=1' }
+    ],
+    defaultInput: '[1, 2, 4, 4, 4, 5, 6]',
+    why: 'Each binary search halves the range, so O(log n); keeping the best answer found while moving left/right lands exactly on the first and last occurrence.'
+  },
+  'graph-representation': {
+    statement: `A graph has vertices (nodes) and edges (connections). Two standard ways to store it:
+
+**Adjacency list:** a map from each vertex to the list of its neighbours, e.g. A → [B, C]. Memory O(V + E). Best for sparse graphs and for visiting all neighbours quickly.
+
+**Adjacency matrix:** a V × V table where cell (u, v) says whether an edge u–v exists. Memory O(V²), but checking one pair is O(1).`,
+    examples: [
+      { input: 'Edges: A-B, A-C, B-D, B-E, C-F, E-F', output: 'A:[B, C], B:[A, D, E], C:[A, F], D:[B], E:[B, F], F:[C, E] — 6 vertices, 6 edges' }
+    ],
+    defaultInput: '[["A","B"],["A","C"],["B","D"],["B","E"],["C","F"],["E","F"]]',
+    why: 'Choose by shape: sparse graphs waste huge memory as a matrix, so the list wins; dense graphs or constant-time edge checks favour the matrix.'
+  },
+  'kadane': {
+    statement: `Find the largest sum of any contiguous subarray.
+
+**Kadane's idea:** keep two values — best sum ending at the current position, and best sum seen anywhere so far. At each step either extend the previous subarray or start fresh here: current = max(arr[i], current + arr[i]).
+
+**Example:** [-2, 1, -3, 4, -1, 2, 1, -5, 4] → best subarray [4, -1, 2, 1] sums to 6. One pass: O(n) time, O(1) extra space. (Following the GFG Largest Sum Contiguous Subarray article.)`,
+    examples: [
+      { input: '[-2, 1, -3, 4, -1, 2, 1, -5, 4]', output: '6' },
+      { input: '[5, 4, -1, 7, 8]', output: '23' }
+    ],
+    defaultInput: '[-2, 1, -3, 4, -1, 2, 1, -5, 4]',
+    why: 'Any subarray ending at i either starts at i or extends the best ending at i-1, so one running value is enough — no need to try all O(n²) subarrays.'
+  },
+  'binary-search': {
+    statement: `Search a sorted array by repeatedly halving the remaining range.
+
+**Step:** compare the middle element with the target. If smaller, discard the left half; if bigger, discard the right half; if equal, found.
+
+**Example:** arr = [1, 3, 5, 7, 9, 11, 13], target = 7 → mid is 7 at index 3. Time O(log n) — about 20 steps for a million elements. Input must be sorted.`,
+    examples: [
+      { input: '[1, 3, 5, 7, 9, 11, 13], target 7', output: 'index 3' },
+      { input: '[1, 3, 5, 7, 9, 11, 13], target 10', output: '-1 (not found)' }
+    ],
+    defaultInput: '[[1, 3, 5, 7, 9, 11, 13], 7]',
+    why: 'Each comparison discards half the candidates, so the range shrinks exponentially: log2(n) steps suffice.'
+  },
+  'merge-sort': {
+    statement: `Sort by divide and conquer: split the array in half, sort each half, then merge the two sorted halves.
+
+**Merge step:** walk both halves with two pointers, always taking the smaller front element into a temporary array.
+
+**Example:** [38, 27, 43, 3, 9, 82, 10] → [3, 9, 10, 27, 38, 43, 82]. Always O(n log n) time; O(n) extra space for the merge buffer; stable.`,
+    examples: [
+      { input: '[38, 27, 43, 3, 9, 82, 10]', output: '[3, 9, 10, 27, 38, 43, 82]' }
+    ],
+    defaultInput: '[38, 27, 43, 3, 9, 82, 10]',
+    why: 'Splitting takes log(n) levels, each level merges n elements once — n × log(n) total, whatever the input order.'
+  },
+  'quick-sort': {
+    statement: `Sort by partition: pick a pivot, move all smaller elements left of it and all bigger elements right, then recursively sort both sides.
+
+**Example:** [10, 7, 8, 9, 1, 5] → [1, 5, 7, 8, 9, 10]. Average O(n log n); worst case O(n²) when pivots are badly chosen (e.g. always the largest). Mostly in-place: O(log n) stack space.`,
+    examples: [
+      { input: '[10, 7, 8, 9, 1, 5]', output: '[1, 5, 7, 8, 9, 10]' }
+    ],
+    defaultInput: '[10, 7, 8, 9, 1, 5]',
+    why: 'After partitioning, the pivot is in its final place and the two sides are independent smaller problems; balanced pivots give the n log n behaviour.'
+  },
+  'merge-intervals': {
+    statement: `Given a list of intervals, merge all overlapping ones and return the non-overlapping result.
+
+**Method:** sort by start time, then sweep once keeping a current interval: if the next interval overlaps it, extend its end; otherwise emit the current one and start a new one.
+
+**Example:** [[1,3],[2,6],[8,10],[15,18]] → [[1,6],[8,10],[15,18]]. Sorting dominates: O(n log n).`,
+    examples: [
+      { input: '[[1,3],[2,6],[8,10],[15,18]]', output: '[[1,6],[8,10],[15,18]]' }
+    ],
+    defaultInput: '[[1,3],[2,6],[8,10],[15,18]]',
+    why: 'After sorting by start, any interval overlapping the current merged block must come immediately next, so one left-to-right pass is enough.'
+  },
+  'two-pointers': {
+    statement: `Place two pointers on an array and move them based on comparisons — each pointer moves in one direction, giving a single O(n) pass.
+
+**Classic use (sorted two-sum):** left at 0, right at n−1. If arr[left]+arr[right] is too small move left right; too big move right left; equal — found.
+
+**Example:** [2, 7, 11, 15], target 9 → 2 + 7 = 9 at indices [0, 1].`,
+    examples: [
+      { input: '[2, 7, 11, 15], target 9', output: '[0, 1]' }
+    ],
+    defaultInput: '[2, 7, 11, 15]',
+    why: 'On a sorted array the sum only needs the smaller or larger partner discarded, so both pointers together cross the array once.'
+  },
+  'sliding-window': {
+    statement: `Maintain a window (contiguous sub-array) and slide it across the input in O(n) instead of recomputing from scratch.
+
+**Fixed window:** keep a window of size k; slide by removing the leftmost element and adding the next right one, updating the sum in O(1).
+
+**Example:** [2, 1, 5, 1, 3, 2], k = 3 → windows 8, 7, 9, 6 → maximum sum 9.`,
+    examples: [
+      { input: '[2, 1, 5, 1, 3, 2], k=3', output: '9' }
+    ],
+    defaultInput: '[2, 1, 5, 1, 3, 2]',
+    why: 'Consecutive windows share k−1 elements; adding one and removing one updates the answer in constant time, so the whole scan is O(n).'
+  },
+  'list-reverse': {
+    statement: `Reverse a singly linked list in place, one node at a time.
+
+**Method:** keep prev, current, next. At each node: save next, point current back to prev, then advance both. When current becomes null, prev is the new head.
+
+**Example:** 1 → 2 → 3 → 4 → 5 becomes 5 → 4 → 3 → 2 → 1. Time O(n), extra space O(1).`,
+    examples: [
+      { input: '1 → 2 → 3 → 4 → 5', output: '5 → 4 → 3 → 2 → 1' }
+    ],
+    defaultInput: '[1, 2, 3, 4, 5]',
+    why: 'Rewiring each node once flips every link; saving the next node before rewiring means nothing is lost.'
+  },
+  'list-middle': {
+    statement: `Find the middle node of a linked list in one pass with slow and fast pointers.
+
+**Method:** slow moves 1 step, fast moves 2 steps. When fast reaches the end, slow is exactly at the middle.
+
+**Example:** 1 → 2 → 3 → 4 → 5 → middle is 3. Time O(n), extra space O(1).`,
+    examples: [
+      { input: '1 → 2 → 3 → 4 → 5', output: '3' },
+      { input: '1 → 2 → 3 → 4', output: '3 (second middle)' }
+    ],
+    defaultInput: '[1, 2, 3, 4, 5]',
+    why: 'Fast covers twice the distance per step, so in the time fast finishes the list, slow has covered exactly half.'
+  },
+  'cycle-detection': {
+    statement: `Detect a cycle (loop) in a linked list with Floyd's tortoise-and-hare algorithm.
+
+**Method:** slow moves 1 step, fast moves 2 steps. If there is a cycle, fast eventually laps slow and they meet. If fast reaches null, there is no cycle.
+
+**Example here:** 1 → 2 → 3 → 4 → 5 → back to 3. The pointers meet → cycle exists. Time O(n), extra space O(1).`,
+    examples: [
+      { input: '1 → 2 → 3 → 4 → 5 → 3 (cycle)', output: 'Cycle detected' }
+    ],
+    defaultInput: '[1, 2, 3, 4, 5]',
+    why: 'Inside a cycle fast gains one step per iteration on slow, so it must catch up within one loop — and it can never meet if the list ends.'
+  },
+  'binary-tree-traversals': {
+    statement: `DFS tree traversals visit nodes in a fixed order using recursion:
+
+**Preorder:** Node, Left, Right. **Inorder:** Left, Node, Right. **Postorder:** Left, Right, Node.
+
+**Example tree** (array form [1, 2, 3, 4, 5, null, 6, null, null, 7]): preorder = 1, 2, 4, 5, 7, 3, 6; inorder = 4, 2, 7, 5, 1, 3, 6. Every traversal is O(n).`,
+    examples: [
+      { input: '[1, 2, 3, 4, 5, null, 6, null, null, 7]', output: 'Preorder: 1, 2, 4, 5, 7, 3, 6' }
+    ],
+    defaultInput: '[1, 2, 3, 4, 5, null, 6, null, null, 7]',
+    why: 'Recursion visits each node once and processes it at its fixed point in the walk, giving O(n) time and O(h) call-stack space for height h.'
+  },
+  'level-order': {
+    statement: `Level-order (BFS) traversal visits a tree level by level, left to right, using a queue.
+
+**Method:** enqueue the root; repeatedly dequeue a node, output it, and enqueue its children.
+
+**Example:** [1, 2, 3, 4, 5, null, 6, null, null, 7] → 1, 2, 3, 4, 5, 6, 7. Time O(n); queue space O(w) for the widest level.`,
+    examples: [
+      { input: '[1, 2, 3, 4, 5, null, 6, null, null, 7]', output: '1, 2, 3, 4, 5, 6, 7' }
+    ],
+    defaultInput: '[1, 2, 3, 4, 5, null, 6, null, null, 7]',
+    why: 'A FIFO queue guarantees parents are processed before their children and earlier levels finish before deeper ones start.'
+  },
+  'min-heap': {
+    statement: `A min-heap is a complete binary tree stored in an array where every parent is ≤ its children — so the minimum is always at the root (index 0).
+
+**Operations:** insert appends at the end then sifts up O(log n); extract-min removes the root, moves the last element up, then sifts down O(log n). Peek-min is O(1).`,
+    examples: [
+      { input: '[5, 2, 9, 1, 5, 6]', output: 'Minimum (root) = 1; insert/extract-min each O(log n)' }
+    ],
+    defaultInput: '[5, 2, 9, 1, 5, 6]',
+    why: 'The heap property only constrains parent vs children, which is exactly enough to guarantee the global min sits at the root while updates stay logarithmic.'
+  },
+  'max-heap': {
+    statement: `A max-heap mirrors the min-heap: every parent is ≥ its children, so the maximum is always at the root.
+
+**Operations:** insert sifts up O(log n); extract-max removes the root and sifts down O(log n); peek-max O(1). Java's PriorityQueue is a min-heap by default; use a reverse comparator for max.`,
+    examples: [
+      { input: '[5, 2, 9, 1, 5, 6]', output: 'Maximum (root) = 9; insert/extract-max each O(log n)' }
+    ],
+    defaultInput: '[5, 2, 9, 1, 5, 6]',
+    why: 'Same parent–child invariant with the comparison flipped: the largest element bubbles to the root and stays peekable in O(1).'
+  },
+  'heap-operations': {
+    statement: `Visualize the core heap operations on an array-backed binary heap:
+
+**Sift-up** (on insert) swaps a node with its parent while it outranks it. **Sift-down** (on extract) swaps it with its stronger child until the property holds again. **Build-heap** sifts down from the last parent upwards in O(n).`,
+    examples: [
+      { input: '[5, 2, 9, 1, 5, 6]', output: 'Insert/extract walk the tree height: O(log n) swaps each' }
+    ],
+    defaultInput: '[5, 2, 9, 1, 5, 6]',
+    why: 'A complete tree of n nodes has height about log2(n), and each swap moves one level — so every operation is O(log n).'
+  },
+  'merge-sorted-lists-heap': {
+    statement: `Merge k sorted lists using a min-heap of size k.
+
+**Method:** push the first element of every list into the heap. Repeatedly pop the minimum (append to the answer), then push the next element from that same list.
+
+**Example:** [[1,4,5],[1,3,4],[2,6]] → [1, 1, 2, 3, 4, 4, 5, 6]. Time O(N log k) for N total elements.`,
+    examples: [
+      { input: '[[1,4,5],[1,3,4],[2,6]]', output: '[1, 1, 2, 3, 4, 4, 5, 6]' }
+    ],
+    defaultInput: '[[1,4,5],[1,3,4],[2,6]]',
+    why: 'The global next-smallest element is always among the k list heads, and the heap finds it in O(log k) instead of scanning all k heads each time.'
+  },
+  'bfs': {
+    statement: `Breadth-First Search explores a graph level by level using a queue: start node first, then all its unvisited neighbours, then their neighbours, and so on.
+
+**Example:** edges A-B, A-C, B-D, B-E, C-F, E-F from A → visit order A, B, C, D, E, F. BFS also gives shortest distances (in edges) from the start in an unweighted graph. Time O(V + E).`,
+    examples: [
+      { input: 'A-B, A-C, B-D, B-E, C-F, E-F, start A', output: 'A, B, C, D, E, F' }
+    ],
+    defaultInput: '{"edges":[["A","B"],["A","C"],["B","D"],["B","E"],["C","F"],["E","F"]],"start":"A"}',
+    why: 'Queue FIFO order processes nodes in increasing distance from the start, so the first time a node is reached is via a shortest path.'
   }
 };
 
@@ -5113,7 +5940,10 @@ async function init() {
     whyBody: $('#whyBody'),
     phaseChip: $('#phaseChip'),
     playLabel: $('#playLabel'),
-    copyCodeBtn: $('#copyCodeBtn')
+    copyCodeBtn: $('#copyCodeBtn'),
+    complexityExplain: $('#complexityExplain'),
+    codePanel: $('#codePanel'),
+    codeResizeGrip: $('#codeResizeGrip')
   };
   
   const topicSlug = getUrlParam('topic') || 'bubble-sort';
@@ -5172,6 +6002,8 @@ function loadProblemContent(slug) {
 
   const stmtHtml = escapeHtml((problem.statement || '').replace(/\*\*/g, '')).replace(/\n/g, '<br>');
   let html = `<div class="problem-statement">${stmtHtml}</div>`;
+  const gfgUrl = GFG_SOURCE[slug];
+  if (gfgUrl) html += `<div class="gfg-source">Reference: <a href="${escapeHtml(gfgUrl)}" target="_blank" rel="noopener noreferrer">GeeksforGeeks</a> — aligned with the GFG article, explained here in short own words.</div>`;
 
   if (problem.examples.length > 0) {
     html += '<div class="examples-section"><h3>Examples</h3>';
@@ -5267,6 +6099,27 @@ async function loadAlgorithm(slug) {
       }
     } else if (slug === 'group-anagrams') {
       algorithmInput = { mode: 'groupAnagrams', strings: Array.isArray(defaultInput) ? defaultInput : ['eat', 'tea', 'tan', 'ate', 'nat', 'bat'] };
+    } else if (slug === 'frequency-count') {
+      algorithmInput = { mode: 'frequency', array: Array.isArray(defaultInput) ? defaultInput : [1, 2, 2, 3, 3, 3, 2] };
+    } else if (slug === 'first-last-occurrence') {
+      const flArr = (defaultInput && Array.isArray(defaultInput.array)) ? defaultInput.array : (Array.isArray(defaultInput) ? defaultInput : [1, 2, 4, 4, 4, 5, 6]);
+      const flTarget = (defaultInput && typeof defaultInput.target === 'number') ? defaultInput.target : 4;
+      algorithmInput = { array: flArr, target: flTarget, mode: 'firstLast' };
+    } else if (slug === 'graph-representation') {
+      algorithmInput = { edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'F'], ['E', 'F']], start: 'A', mode: 'representation' };
+    } else if (slug === 'matrix-traversal') {
+      algorithmInput = (Array.isArray(defaultInput) && Array.isArray(defaultInput[0])) ? defaultInput : [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+    } else if (slug === 'list-reverse' || slug === 'list-middle' || slug === 'cycle-detection') {
+      const listMode = slug === 'list-reverse' ? 'reverse' : slug === 'list-middle' ? 'middle' : 'cycle';
+      algorithmInput = { array: Array.isArray(defaultInput) ? defaultInput : [1, 2, 3, 4, 5], mode: listMode };
+    } else if (slug === 'merge-sorted-lists') {
+      const m1 = (Array.isArray(defaultInput) && Array.isArray(defaultInput[0])) ? defaultInput[0] : (Array.isArray(defaultInput) ? defaultInput : [1, 3, 5]);
+      const m2 = (Array.isArray(defaultInput) && Array.isArray(defaultInput[1])) ? defaultInput[1] : [2, 4, 6];
+      algorithmInput = { array: m1, array2: m2, mode: 'merge' };
+    } else if (slug === 'merge-intervals' || slug === 'interval-scheduling') {
+      const ivs = (defaultInput && Array.isArray(defaultInput.intervals)) ? defaultInput.intervals
+        : (Array.isArray(defaultInput) && Array.isArray(defaultInput[0]) ? defaultInput : [[1, 3], [2, 6], [8, 10], [15, 18]]);
+      algorithmInput = { intervals: ivs, mode: slug === 'merge-intervals' ? 'merge' : 'schedule' };
     }
     // Render code/complexity first so the initial step's line highlight lands on real lines
     updateCodePanel(slug);
@@ -5308,13 +6161,47 @@ function parseInput(input) {
   }
 }
 
+// Generators only see the input, not the topic slug, so custom runs need the
+// same slug-specific mode wrapping as the default load (otherwise e.g. a plain
+// array for Frequency Counting would be misread as a Two Sum input).
+function wrapCustomInput(slug, input) {
+  if (slug === 'frequency-count') return { mode: 'frequency', array: Array.isArray(input) ? input : [1, 2, 2, 3, 3, 3, 2] };
+  if (slug === 'frequency-table') return { mode: 'frequency', array: Array.isArray(input) ? input : [1, 2, 2, 3, 3, 3] };
+  if (slug === 'hash-map-basics') return { mode: 'basic' };
+  if (slug === 'first-last-occurrence') {
+    if (input && Array.isArray(input.array)) return { array: input.array, target: typeof input.target === 'number' ? input.target : 4, mode: 'firstLast' };
+    return { array: Array.isArray(input) ? input : [1, 2, 4, 4, 4, 5, 6], target: 4, mode: 'firstLast' };
+  }
+  if (slug === 'graph-representation') {
+    if (Array.isArray(input) && Array.isArray(input[0])) return { edges: input, start: (input[0] && input[0][0]) || 'A', mode: 'representation' };
+    if (input && Array.isArray(input.edges)) return { edges: input.edges, start: input.start || 'A', mode: 'representation' };
+    return { edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'F'], ['E', 'F']], start: 'A', mode: 'representation' };
+  }
+  if (slug === 'matrix-traversal' && !(Array.isArray(input) && Array.isArray(input[0]))) return [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+  if (slug === 'list-reverse' || slug === 'list-middle' || slug === 'cycle-detection') {
+    const listMode = slug === 'list-reverse' ? 'reverse' : slug === 'list-middle' ? 'middle' : 'cycle';
+    return { array: Array.isArray(input) ? input : [1, 2, 3, 4, 5], mode: listMode };
+  }
+  if (slug === 'merge-sorted-lists') {
+    const m1 = (Array.isArray(input) && Array.isArray(input[0])) ? input[0] : (Array.isArray(input) ? input : [1, 3, 5]);
+    const m2 = (Array.isArray(input) && Array.isArray(input[1])) ? input[1] : [2, 4, 6];
+    return { array: m1, array2: m2, mode: 'merge' };
+  }
+  if (slug === 'merge-intervals' || slug === 'interval-scheduling') {
+    const ivs = (input && Array.isArray(input.intervals)) ? input.intervals
+      : (Array.isArray(input) && Array.isArray(input[0]) ? input : [[1, 3], [2, 6], [8, 10], [15, 18]]);
+    return { intervals: ivs, mode: slug === 'merge-intervals' ? 'merge' : 'schedule' };
+  }
+  return input;
+}
+
 async function runAlgorithmWithInput(inputStr) {
   if (!player) return;
   try {
     const input = parseInput(inputStr);
     const algorithm = await getOrLoadAlgorithm(currentTopic.slug);
     if (algorithm && algorithm.generate) {
-      player.loadSteps(algorithm.generate, input);
+      player.loadSteps(algorithm.generate, wrapCustomInput(currentTopic.slug, input));
       // Refresh variable-name union for the new run, then re-render step 1
       allVarNames = [];
       (player.steps || []).forEach((s) => {
@@ -5466,7 +6353,15 @@ function onStepChange(state) {
   renderVisualization(step);
   renderMessage(step);
   renderVariables(step.variables, step.varHighlight);
-  renderOutput(step.output, step.outputHighlight, step.variables);
+  // Output: full preview on open (not yet interacted), then builds up line-by-line
+  // as steps play, staying readable when paused/finished.
+  if (!state.interacted) {
+    renderOutput(state.fullOutput || step._accOutput || step.output, [], step.variables, { preview: true });
+  } else {
+    renderOutput(step._accOutput !== undefined ? step._accOutput : step.output,
+      step._accHighlight && step._accHighlight.length ? step._accHighlight : step.outputHighlight,
+      step.variables);
+  }
   renderStages(step, currentStep, totalSteps);
   renderCalc(step);
   renderStepLogic(step);
@@ -5760,8 +6655,8 @@ function formatValue(val) {
   return String(val);
 }
 
-function renderOutput(output, outputHighlight = [], variables = {}) {
-  if (!output) {
+function renderOutput(output, outputHighlight = [], variables = {}, opts = {}) {
+  if (!output && !opts.forceEmpty) {
     // Fallback: show result-like variables so the Output panel is never blank on step 1
     const resultKeys = ['result', 'answer', 'maxSoFar', 'maxEndingHere', 'found', 'gcd', 'primeCount', 'count', 'total', 'sum', 'maxSum', 'minLen', 'maxLen', 'index'];
     const found = resultKeys.filter((k) => variables && variables[k] !== undefined);
@@ -5772,8 +6667,13 @@ function renderOutput(output, outputHighlight = [], variables = {}) {
       return;
     }
   }
-  const lines = output.split('\n').filter(l => l.trim());
+  const lines = (output || '').split('\n').filter(l => l.trim());
+  if (!lines.length) {
+    els.outputBody.innerHTML = '<div class="stage-placeholder"><p>Output cleared — press Play or Next to rebuild it step by step</p></div>';
+    return;
+  }
   let html = '<div class="output-content">';
+  if (opts.preview) html += '<div class="output-preview-note">Final output (preview) — press Play or Next and it rebuilds line by line as each step runs</div>';
   lines.forEach((line, index) => {
     const isHighlighted = outputHighlight.includes(index);
     const lineClass = isHighlighted ? 'output-line stdout highlighted' : 'output-line stdout';
@@ -5848,10 +6748,11 @@ const CODE_KEY_OVERRIDES = {
   'cycle-detection': 'singlyLinkedList', 'merge-sorted-lists': 'singlyLinkedList',
   'grid-dp': 'gridDP', 'move-zeroes': 'twoPointers', 'longest-substring': 'slidingWindow',
   'subarray-sum-k': 'prefixSums', 'lower-upper-bounds': 'binarySearch',
-  'first-last-occurrence': 'binarySearch', 'merge-sorted-lists-heap': 'mergeKSortedLists',
-  'graph-representation': 'bfs', 'heap-operations': 'minHeap',
-  'array-traversal': 'twoPointers', 'frequency-count': 'frequencyTable',
-  'matrix-traversal': 'gridDP', 'big-o-basics': 'bubbleSort', 'amortized-analysis': 'bubbleSort'
+  'first-last-occurrence': 'firstLastOccurrence', 'merge-sorted-lists-heap': 'mergeKSortedLists',
+  'graph-representation': 'graphRepresentation', 'heap-operations': 'minHeap',
+  'array-traversal': 'arrayTraversal', 'frequency-count': 'frequencyTable',
+  'matrix-traversal': 'matrixTraversal', 'big-o-basics': 'bigOBasics', 'amortized-analysis': 'amortizedAnalysis',
+  'merge-intervals': 'intervalScheduling'
 };
 function codeKeyForSlug(slug) {
   if (CODE_KEY_OVERRIDES[slug]) return CODE_KEY_OVERRIDES[slug];
@@ -5862,6 +6763,83 @@ function updateCodePanel(slug) {
   const codeMap = ALGORITHM_CODE[codeKeyForSlug(slug)] || ALGORITHM_CODE.bubbleSort;
   const code = codeMap[currentLanguage] || codeMap.java;
   renderCode(code, currentLanguage);
+}
+
+// Code panel: drag the header to move the block anywhere, drag the bottom-right
+// grip to resize it (length + breadth). Double-click header or grip to reset.
+function setupCodePanelDragResize() {
+  const panel = els.codePanel;
+  if (!panel) return;
+  const header = panel.querySelector('.panel-header');
+  const grip = els.codeResizeGrip;
+  const body = panel.querySelector('.code-body-scroll');
+  const editor = panel.querySelector('.code-editor');
+  const resetPanel = () => {
+    panel.classList.remove('code-floating', 'code-resized');
+    ['position', 'left', 'top', 'width', 'height', 'zIndex'].forEach((p) => { panel.style[p] = ''; });
+    if (body) { body.style.height = ''; body.style.maxHeight = ''; }
+    if (editor) { editor.style.height = ''; editor.style.maxHeight = ''; }
+  };
+  if (header) {
+    header.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, select, input')) return;
+      resetPanel();
+    });
+    header.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, select, input')) return;
+      if (e.button && e.button !== 0) return;
+      const rect = panel.getBoundingClientRect();
+      const startX = e.clientX, startY = e.clientY, startL = rect.left, startT = rect.top;
+      let moved = false;
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        if (!moved) {
+          moved = true;
+          panel.classList.add('code-floating');
+          panel.style.left = `${startL}px`;
+          panel.style.top = `${startT}px`;
+          panel.style.width = `${rect.width}px`;
+          panel.style.height = `${rect.height}px`;
+        }
+        panel.style.left = `${Math.min(Math.max(startL + dx, -rect.width + 80), window.innerWidth - 60)}px`;
+        panel.style.top = `${Math.min(Math.max(startT + dy, 0), window.innerHeight - 50)}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+  if (grip) {
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = panel.getBoundingClientRect();
+      const startX = e.clientX, startY = e.clientY;
+      const onMove = (ev) => {
+        const w = Math.max(260, rect.width + (ev.clientX - startX));
+        const h = Math.max(180, rect.height + (ev.clientY - startY));
+        panel.classList.add('code-resized');
+        panel.style.width = `${w}px`;
+        panel.style.height = `${h}px`;
+        if (body && header) {
+          body.style.maxHeight = 'none';
+          body.style.height = `${Math.max(80, h - header.offsetHeight)}px`;
+        }
+        if (editor) { editor.style.height = '100%'; editor.style.maxHeight = 'none'; }
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+    grip.addEventListener('dblclick', (e) => { e.stopPropagation(); resetPanel(); });
+  }
 }
 
 // Most generators don't set exact line numbers — infer the executing line from the step
@@ -5985,7 +6963,8 @@ function updateComplexityPanel(slug) {
     'max-heap': { time: 'O(log n)', space: 'O(n)', stable: false, inPlace: false },
     'priority-queue': { time: 'O(log n)', space: 'O(n)', stable: false, inPlace: false },
     'kth-largest': { time: 'O(n log k)', space: 'O(k)', stable: false, inPlace: false },
-    'merge-sorted-lists': { time: 'O(N log k)', space: 'O(k)', stable: false, inPlace: false },
+    'merge-sorted-lists': { time: 'O(m + n)', space: 'O(1)', stable: false, inPlace: true },
+    'merge-sorted-lists-heap': { time: 'O(N log k)', space: 'O(k)', stable: false, inPlace: false },
     'bfs': { time: 'O(V + E)', space: 'O(V)', stable: false, inPlace: false },
     'dfs': { time: 'O(V + E)', space: 'O(V)', stable: false, inPlace: false },
     'connected-components': { time: 'O(V + E)', space: 'O(V)', stable: false, inPlace: false },
@@ -6013,7 +6992,21 @@ function updateComplexityPanel(slug) {
     'mst': { time: 'O(E log V)', space: 'O(V + E)', stable: false, inPlace: false },
     'bellman-ford': { time: 'O(VE)', space: 'O(V)', stable: false, inPlace: false },
     'fenwick-tree': { time: 'O(log n)', space: 'O(n)', stable: false, inPlace: false },
-    'segment-tree': { time: 'O(log n)', space: 'O(n)', stable: false, inPlace: false }
+    'segment-tree': { time: 'O(log n)', space: 'O(n)', stable: false, inPlace: false },
+    'big-o-basics': { time: 'O(1) → O(n²)', space: 'same idea, for memory', stable: false, inPlace: false },
+    'amortized-analysis': { time: 'O(1) avg per add', space: 'O(n)', stable: false, inPlace: false },
+    'array-traversal': { time: 'O(n)', space: 'O(1)', stable: false, inPlace: true },
+    'frequency-count': { time: 'O(n)', space: 'O(u) unique items', stable: false, inPlace: false },
+    'matrix-traversal': { time: 'O(m × n)', space: 'O(1)', stable: false, inPlace: true },
+    'first-last-occurrence': { time: 'O(log n)', space: 'O(1)', stable: false, inPlace: true },
+    'graph-representation': { time: 'O(V + E) to build', space: 'O(V + E)', stable: false, inPlace: false },
+    'binary-tree-traversals': { time: 'O(n)', space: 'O(h) call stack', stable: false, inPlace: false },
+    'level-order': { time: 'O(n)', space: 'O(w) queue width', stable: false, inPlace: false },
+    'heap-operations': { time: 'O(n) build, O(log n) ops', space: 'O(n)', stable: false, inPlace: true },
+    'merge-intervals': { time: 'O(n log n)', space: 'O(n)', stable: false, inPlace: false },
+    'cycle-detection': { time: 'O(n)', space: 'O(1)', stable: false, inPlace: true },
+    'list-reverse': { time: 'O(n)', space: 'O(1)', stable: false, inPlace: true },
+    'list-middle': { time: 'O(n)', space: 'O(1)', stable: false, inPlace: true }
   };
   const c = complexities[slug] || complexities['bubble-sort'];
   els.timeComplexity.textContent = c.time;
@@ -6022,6 +7015,44 @@ function updateComplexityPanel(slug) {
   if (c.stable) badges += '<span class="badge" style="background: var(--success-light); color: var(--success); padding: 2px 8px; border-radius: 4px;">Stable</span>';
   if (c.inPlace) badges += '<span class="badge" style="background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 4px;">In-Place</span>';
   els.algoProperties.innerHTML = badges || '<span style="color: var(--text-muted);">—</span>';
+  if (els.complexityExplain) els.complexityExplain.innerHTML = explainComplexity(slug, c.time, c.space);
+}
+
+// Plain-words explanation of Time/Space for anyone new to Big O:
+// what the notation means in everyday terms, plus what happens when input doubles.
+function explainComplexity(slug, time, space) {
+  const t = String(time || ''), s = String(space || '');
+  const timeLine = (() => {
+    if (slug === 'big-o-basics') return ['Big O is a growth label, not a stopwatch time. Fastest → slowest: O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ). Bigger label = work grows faster as input grows.', 'O(n) doubles, O(n²) quadruples, O(log n) adds just 1 step, O(2ⁿ) explodes.'];
+    if (slug === 'amortized-analysis') return ['Most adds cost almost nothing (O(1)), but one add in a while copies everything (O(n)). Spread over all adds, the average is O(1) each — like paying a big bill in small daily bits.', 'Total copying for n adds stays under 2n, even though one unlucky add is slow.'];
+    if (/build/i.test(t)) return [`Two parts: building the structure costs ${t.split(',')[0].replace('O(', '').replace(')', '') ? t : ''} once, after that each query is nearly instant.`, 'Build once, query many times — the build cost is paid back quickly.'];
+    if (/n!/.test(t)) return [`${t} — factorial: try every ordering. 5 items = 120 tries, 10 items = 3,628,800 tries.`, 'Adding one item multiplies the work by the new size — only tiny inputs survive.'];
+    if (/2\^|2ⁿ/.test(t)) return [`${t} — exponential: one more item doubles the choices (like subsets: each item, in or out).`, 'n=10 → 1,024 tries; n=20 → over a million. Work doubles per extra item.'];
+    if (/n²|n\^2|m × n|mn|n × amount|nW/.test(t)) return [`${t} — quadratic / grid work: for every item (or cell) you do a whole row of work, like nested loops or filling a table.`, 'Double the input → about 4× the work. A 100×100 grid is 10,000 cells; 200×200 is 40,000.'];
+    if (/α/.test(t)) return [`${t} — almost constant: union-find is so fast it is treated like O(1) in practice.`, 'Input can grow hugely and lookups still feel instant.'];
+    if (/log range/.test(t)) return [`${t} — binary search halves a range each step, then runs a check. About log(range) checks total.`, 'Range up to a million → only about 20 checks.'];
+    if (/n log n|× .*log|log n\) avg/i.test(t) || (/log/.test(t) && /n/.test(t) && !/avg, O\(n/.test(t) && t.includes('n'))) return [`${t} — a bit more than linear: roughly n steps times a small log factor (sorting/heap style).`, 'Double the input → slightly more than double the work. 1,000 items ≈ 10,000 operations.'];
+    if (/log/.test(t)) return [`${t} — logarithmic: the search space halves every step, like binary search or a balanced tree/heap.`, '1,000,000 items → only about 20 steps. Ten times more input adds just ~3 steps.'];
+    if (/O\(1\) avg/.test(t)) return [`${t} — a hash lookup is usually one quick step, though a rare collision can make it slower.`, 'Input size barely matters for a single lookup.'];
+    if (/^O\(1\)|,\s*O\(1\)|O\(1\)/.test(t)) return [`${t} — constant: the same tiny amount of work no matter how big the input is (one array access, one push/pop).`, '1 item or 1 million items — still one step.'];
+    if (/V \+ E|V\+E/.test(t)) return [`${t} — visit every node (V) and every connection/edge (E) once. Nothing is visited twice.`, 'Double the graph → roughly double the work.'];
+    if (/VE/.test(t)) return [`${t} — repeat scanning all edges (E) once per node (V), e.g. Bellman-Ford relaxations.`, 'Double nodes and edges → about 4× the work.'];
+    if (/m \+ n|O\(n\)|O\(k\)|O\(L\)|O\(h\)|O\(m\)|O\(depth\)|O\(branches\)|O\(target|O\(u\)|O\(w\)/.test(t)) return [`${t} — linear: one pass over the input, a constant amount of work per item. 2× input = 2× work.`, '10 items ≈ 10 steps, 1,000 items ≈ 1,000 steps, 1 million ≈ 1 million steps.'];
+    if (/C\(n,k\)/.test(t)) return [`${t} — one unit of work per combination chosen, times the size of each answer.`, 'Growth depends on how many combinations there are — it peaks near k = n/2.'];
+    if (/4\^L/.test(t)) return [`${t} — at each letter of the word you branch 4 ways on the grid, so longer words explode quickly.`, 'One extra letter multiplies the paths by up to 4.'];
+    return [`${t} — how the running time grows as the input grows. Smaller growth = faster on large inputs.`, 'Compare doubling the input size and watch the pattern above.'];
+  })();
+  const spaceLine = (() => {
+    if (slug === 'big-o-basics') return ['Space Big O is the same growth idea, but for memory instead of time.', 'O(1) memory stays flat; O(n) memory doubles when input doubles.'];
+    if (/^O\(1\)$/.test(s) || s === 'O(1)') return [`${s} — almost no extra memory: just a few variables, however big the input is.`, 'Memory stays the same even for huge inputs.'];
+    if (/log|stack|h\)|depth/.test(s)) return [`${s} — a little extra memory for the call stack / recursion depth along one path, not for every item.`, 'Grows very slowly — like the depth of a tree.'];
+    if (/V \+ E/.test(s)) return [`${s} — stores the graph itself: one slot per node plus every edge, so all connections are kept.`, 'Double the graph → roughly double the memory.'];
+    if (/n²|mn|m × n/.test(s)) return [`${s} — a full table with a cell for every pair/cell of the input (e.g. a DP or grid table).`, 'Double both dimensions → about 4× the memory.'];
+    if (/O\(n\)|O\(V\)|O\(amount\)|O\(nodes\)|O\(E|O\(k\)|O\(u\)|O\(w\)|O\(L\)/.test(s)) return [`${s} — memory grows with the input: roughly one extra slot per item/node/answer stored.`, '10× the input → about 10× the memory.'];
+    return [`${s} — extra memory used while running, beyond the input itself.`, 'Compare doubling the input and watch the pattern.'];
+  })();
+  return `<p style="margin:0 0 6px;"><b>Time, in plain words:</b> ${timeLine[0]}<br><span style="color:var(--text-dim);">If input doubles:</span> ${timeLine[1]}</p>`
+    + `<p style="margin:0;"><b>Space, in plain words:</b> ${spaceLine[0]}<br><span style="color:var(--text-dim);">If input doubles:</span> ${spaceLine[1]}</p>`;
 }
 
 // ========================================
@@ -6038,7 +7069,7 @@ function setupEventListeners() {
   els.speedSlider?.addEventListener('input', (e) => { if (!player) return; const speed = parseFloat(e.target.value); player.setSpeed(speed); els.speedValue.textContent = `${speed.toFixed(2)}×`; });
   els.progressContainer?.addEventListener('click', (e) => { if (!player) return; const rect = els.progressContainer.getBoundingClientRect(); const percent = (e.clientX - rect.left) / rect.width; const stepIndex = Math.floor(percent * player.steps.length); player.goTo(Math.min(stepIndex, player.steps.length - 1)); });
   els.languageSelect?.addEventListener('change', (e) => { currentLanguage = e.target.value; updateCodePanel(currentTopic.slug); const st = player?.getState?.()?.step; if (st) highlightCodeLine(codeLinesForStep(st)); });
-  els.clearOutput?.addEventListener('click', () => { if (player && player.steps[player.currentStep]) { player.steps[player.currentStep].output = ''; renderOutput(''); } });
+  els.clearOutput?.addEventListener('click', () => { if (player && player.steps[player.currentStep]) { player.steps[player.currentStep].output = ''; player.steps[player.currentStep]._accOutput = ''; renderOutput('', [], {}, { forceEmpty: true }); } });
   els.resetView?.addEventListener('click', () => { els.stageCanvas.scrollLeft = 0; });
   els.copyCodeBtn?.addEventListener('click', async () => {
     try {
@@ -6051,6 +7082,7 @@ function setupEventListeners() {
     } catch {}
   });
   window.addEventListener('resize', debounce(() => {}, 250));
+  setupCodePanelDragResize();
 }
 
 function setupKeyboardShortcuts() {

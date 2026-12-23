@@ -57,6 +57,7 @@ class AnimationPlayer extends EventEmitter {
     // Algorithm-provided highlights always win; these only fill in the gaps.
     let prevVars = {};
     let prevOutputLines = [];
+    let accLines = [];
     this.steps.forEach((step, stepIdx) => {
       step.stepHighlight = stepIdx;
       // Synthesize variables from pointers/data when a generator didn't set any,
@@ -109,6 +110,36 @@ class AnimationPlayer extends EventEmitter {
       }
       prevOutputLines = outLines;
 
+      // Accumulated output per step: real printed output if the generator emits it,
+      // otherwise one output line when a step finds/completes something.
+      // _accHighlight marks the line(s) that appeared at THIS step, so during
+      // playback the Output panel builds up line by line, in sync with steps.
+      if (!accLines) accLines = [];
+      if (step.output) {
+        step._accOutput = String(step.output);
+        const newLines = String(step.output).split('\n').filter(Boolean);
+        step._accHighlight = newLines.map((_, i) => i).slice(accLines.length);
+        accLines = newLines;
+      } else {
+        const msg = step.message || '';
+        const isOutputStep = step.messageType === 'success' ||
+          (step.highlights || []).includes('complete') ||
+          (step.highlights || []).includes('found') ||
+          /found|complete|order:|result:|distances:|max =|sum =|answer/i.test(msg);
+        const isLast = stepIdx === this.steps.length - 1;
+        const prevLen = accLines.length;
+        if (isOutputStep && !(accLines.length && accLines[accLines.length - 1] === msg)) {
+          accLines.push(msg.replace(/\n/g, ' '));
+        } else if (isLast && !accLines.length && msg) {
+          accLines.push(msg.replace(/\n/g, ' '));
+        }
+        step._accHighlight = accLines.map((_, i) => i).slice(prevLen);
+        step._accOutput = accLines.join('\n');
+      }
+      if (stepIdx === this.steps.length - 1) {
+        this._fullOutput = step._accOutput || step.output || '';
+      }
+
       const viz = step.vizHighlight;
       const ptrEntries = Object.entries(step.pointers || {});
       const ptrIdx = ptrEntries
@@ -136,6 +167,7 @@ class AnimationPlayer extends EventEmitter {
     // Show first step immediately so code/variables/visualization are present on open
     this.currentStep = this.steps.length > 0 ? 0 : -1;
     this.isPlaying = false;
+    this._interacted = false;
     this.emit('stepsLoaded', this.steps);
     this.onStepChange(this.getState());
   }
@@ -257,6 +289,8 @@ class AnimationPlayer extends EventEmitter {
       progress: this.steps.length > 0 ? (this.currentStep + 1) / this.steps.length : 0,
       canGoPrev: this.currentStep > 0,
       canGoNext: this.currentStep < this.steps.length - 1,
+      interacted: !!this._interacted,
+      fullOutput: this._fullOutput || '',
       isAtStart: this.currentStep === 0,
       isAtEnd: this.currentStep === this.steps.length - 1
     };
@@ -268,7 +302,10 @@ class AnimationPlayer extends EventEmitter {
   goTo(stepIndex) {
     const clampedIndex = Math.max(0, Math.min(stepIndex, this.steps.length - 1));
     if (clampedIndex === this.currentStep) return false;
-    
+
+    // Any manual stepping (Next/Prev/Play/slider/step-list) switches Output
+    // from the full preview to the step-by-step build-up.
+    this._interacted = true;
     this.currentStep = clampedIndex;
     this.emit('stepChange', this.getState());
     this.onStepChange(this.getState());
@@ -303,8 +340,12 @@ class AnimationPlayer extends EventEmitter {
   reset() {
     this.pause();
     this.currentStep = 0;
+    // Back to the untouched state: Output shows the full preview again.
+    this._interacted = false;
     this.emit('reset', this.getState());
     this.onReset(this.getState());
+    this.emit('stepChange', this.getState());
+    this.onStepChange(this.getState());
   }
 
   /**
@@ -312,6 +353,7 @@ class AnimationPlayer extends EventEmitter {
    */
   play() {
     if (this.isPlaying) return;
+    this._interacted = true;
     if (this.currentStep >= this.steps.length - 1) {
       this.goTo(0);
     }

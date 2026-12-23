@@ -1227,6 +1227,16 @@ body {
 .code-body-scroll { max-height: 520px; overflow-y: auto; }
 .code-editor { max-height: none; }
 .steps-panel-compact .panel-body { max-height: 280px; overflow-y: auto; }
+.code-panel .panel-header { cursor: grab; touch-action: none; }
+.code-panel .panel-header:active { cursor: grabbing; }
+#codeResizeGrip { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; z-index: 6; background: linear-gradient(135deg, transparent 50%, var(--border-light) 50%, var(--border-light) 62%, transparent 62%, transparent 74%, var(--border-light) 74%, var(--border-light) 86%, transparent 86%); border-bottom-right-radius: var(--radius); }
+#codeResizeGrip:hover { background-color: rgba(59,130,246,.25); }
+#complexityExplain b { color: var(--text); }
+.output-preview-note { font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-muted); background: rgba(59,130,246,.10); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
+.gfg-source { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
+.gfg-source a { color: var(--primary); font-weight: 600; }
+.code-panel.code-floating { position: fixed !important; z-index: 60; margin: 0; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+.code-panel.code-resized .code-body-scroll { overflow-y: auto; }
 .why-panel-compact .panel-body { max-height: 240px; overflow-y: auto; }
 .ref-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .ref-row { grid-template-columns: 1fr; } }

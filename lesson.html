@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lesson.css?v=20241222_7">
+  <link rel="stylesheet" href="css/lesson.css?v=20241223_10">
 </head>
 <body>
   <div class="lesson-container ref-layout">
@@ -134,8 +134,9 @@
 
       <aside class="ref-rail">
         <section class="panel code-panel" id="codePanel">
+          <div id="codeResizeGrip" title="Drag to resize"></div>
           <div class="panel-header" style="padding:8px 14px;">
-            <span>Code</span>
+            <span>Code <span style="color:var(--text-dim);font-weight:400;font-size:0.7rem;">(drag header to move · corner to resize · double-click header to reset)</span></span>
             <div style="display:flex;gap:4px;align-items:center;">
               <button class="btn btn-ghost btn-sm" id="copyCodeBtn" title="Copy code">Copy</button>
               <select id="languageSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem; background: var(--bg); border-color: var(--border); color: var(--text);">
@@ -167,6 +168,7 @@
               <div class="complexity-value space" id="spaceComplexity">—</div>
             </div>
             <div id="algoProperties" style="grid-column: span 2; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-size: 0.75rem;"></div>
+            <div id="complexityExplain" style="grid-column: span 2; font-size: 0.82rem; color: var(--text-muted); line-height: 1.55;"></div>
           </div>
         </section>
 
@@ -186,6 +188,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/lesson.js?v=20241222_21"></script>
+  <script type="module" src="js/lesson.js?v=20241223_22"></script>
 </body>
 </html>

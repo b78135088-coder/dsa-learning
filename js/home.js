@@ -3,7 +3,7 @@
  * Renders syllabus units, handles search, filtering, and progress tracking
  */
 
-import { getAllUnits, getTopicProgress, searchTopics } from './syllabus.js';
+import { getAllUnits, getTopicProgress, searchTopics } from './syllabus.js?v=20241223_1';
 import { $, $$, createElement, debounce, escapeHtml } from './common.js';
 
 // ========================================
