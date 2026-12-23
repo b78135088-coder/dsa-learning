@@ -1229,8 +1229,8 @@ body {
 .steps-panel-compact .panel-body { max-height: 280px; overflow-y: auto; }
 .code-panel .panel-header { cursor: grab; touch-action: none; }
 .code-panel .panel-header:active { cursor: grabbing; }
-#codeResizeGrip { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; z-index: 6; background: linear-gradient(135deg, transparent 50%, var(--border-light) 50%, var(--border-light) 62%, transparent 62%, transparent 74%, var(--border-light) 74%, var(--border-light) 86%, transparent 86%); border-bottom-right-radius: var(--radius); }
-#codeResizeGrip:hover { background-color: rgba(59,130,246,.25); }
+#codeResizeGrip, .panel-resize-grip { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; z-index: 6; background: linear-gradient(135deg, transparent 50%, var(--border-light) 50%, var(--border-light) 62%, transparent 62%, transparent 74%, var(--border-light) 74%, var(--border-light) 86%, transparent 86%); border-bottom-right-radius: var(--radius); }
+#codeResizeGrip:hover, .panel-resize-grip:hover { background-color: rgba(59,130,246,.25); }
 #complexityExplain b { color: var(--text); }
 .output-preview-note { font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-muted); background: rgba(59,130,246,.10); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
 .gfg-source { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
@@ -1240,6 +1240,15 @@ body {
 .tutor-box p { margin: 0 0 6px; font-size: 0.88rem; line-height: 1.6; color: var(--text); }
 .tutor-box p:last-child { margin-bottom: 0; }
 .tutor-box b { color: var(--primary); }
+
+/* Movable/resizable panels (Tier 1): Code, Visualization, Output, Steps (DSA) + Code (Programming) */
+.movable-panel { position: relative; }
+.movable-panel .panel-header { cursor: grab; touch-action: none; }
+.movable-panel .panel-header:active { cursor: grabbing; }
+.movable-panel.has-reset-btn .panel-header { padding-right: 36px !important; }
+.panel-floating { position: fixed !important; z-index: 60; margin: 0; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+.panel-reset-btn { position: absolute; top: 6px; right: 6px; z-index: 7; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--text-muted); font-size: 14px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.panel-reset-btn:hover { color: var(--primary); border-color: var(--primary); }
 
 /* ========================================
    Programming section (Java / Python / C++)

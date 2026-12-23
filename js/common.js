@@ -297,6 +297,113 @@ class EventEmitter {
 }
 
 // ========================================
+// Movable / Resizable Panels (shared: DSA lesson + Programming)
+// Same method everywhere: drag the header to move the panel anywhere,
+// drag the bottom-right corner grip to resize it, and restore the original
+// place/size with the corner ↺ button (or double-click header/grip).
+// ========================================
+
+function makePanelMovable(panel) {
+  if (!panel || panel.dataset.movable) return null;
+  panel.dataset.movable = '1';
+  panel.classList.add('movable-panel');
+  const header = panel.querySelector('.panel-header');
+  const body = panel.querySelector('.panel-body');
+  const editor = panel.querySelector('.code-editor');
+  const codeBody = panel.querySelector('.code-body-scroll');
+
+  let grip = panel.querySelector('.panel-resize-grip') || panel.querySelector('#codeResizeGrip');
+  if (!grip) {
+    grip = document.createElement('div');
+    grip.className = 'panel-resize-grip';
+    grip.title = 'Drag to resize';
+    panel.appendChild(grip);
+  }
+
+  const resetPanel = () => {
+    panel.classList.remove('panel-floating', 'panel-resized', 'code-floating', 'code-resized');
+    ['position', 'left', 'top', 'width', 'height', 'zIndex'].forEach((p) => { panel.style[p] = ''; });
+    if (body) { body.style.height = ''; body.style.maxHeight = ''; }
+    if (codeBody) { codeBody.style.height = ''; codeBody.style.maxHeight = ''; }
+    if (editor) { editor.style.height = ''; editor.style.maxHeight = ''; }
+  };
+
+  // Corner restore button ("transfer back to original place")
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'panel-reset-btn';
+  resetBtn.title = 'Restore original place & size';
+  resetBtn.setAttribute('aria-label', 'Restore panel to original place and size');
+  resetBtn.textContent = '↺';
+  resetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetPanel(); });
+  panel.appendChild(resetBtn);
+  panel.classList.add('has-reset-btn');
+
+  if (header) {
+    header.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, select, input, a')) return;
+      resetPanel();
+    });
+    header.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, select, input, a')) return;
+      if (e.button && e.button !== 0) return;
+      const rect = panel.getBoundingClientRect();
+      const startX = e.clientX, startY = e.clientY, startL = rect.left, startT = rect.top;
+      let moved = false;
+      const onMove = (ev) => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 4) return;
+        if (!moved) {
+          moved = true;
+          panel.classList.add('panel-floating');
+          panel.style.left = `${startL}px`;
+          panel.style.top = `${startT}px`;
+          panel.style.width = `${rect.width}px`;
+          panel.style.height = `${rect.height}px`;
+        }
+        panel.style.left = `${Math.min(Math.max(startL + dx, -rect.width + 80), window.innerWidth - 60)}px`;
+        panel.style.top = `${Math.min(Math.max(startT + dy, 0), window.innerHeight - 50)}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  }
+
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = panel.getBoundingClientRect();
+    const startX = e.clientX, startY = e.clientY;
+    const onMove = (ev) => {
+      const w = Math.max(260, rect.width + (ev.clientX - startX));
+      const h = Math.max(160, rect.height + (ev.clientY - startY));
+      panel.classList.add('panel-resized');
+      panel.style.width = `${w}px`;
+      panel.style.height = `${h}px`;
+      if (body) body.style.maxHeight = 'none';
+      if (codeBody && header) {
+        codeBody.style.maxHeight = 'none';
+        codeBody.style.height = `${Math.max(80, h - header.offsetHeight)}px`;
+      }
+      if (editor) { editor.style.height = '100%'; editor.style.maxHeight = 'none'; }
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+  grip.addEventListener('dblclick', (e) => { e.stopPropagation(); resetPanel(); });
+
+  return resetPanel;
+}
+
+// ========================================
 // Export
 // ========================================
 
@@ -310,10 +417,11 @@ window.DSA.utils = {
   animate, stagger,
   debounce, throttle,
   highlightCode, escapeHtml,
+  makePanelMovable,
   EventEmitter
 };
 
 export { $, $$, createElement, html, getUrlParam, setUrlParam, storage,
   formatNumber, formatArray, formatValue, formatTime,
   getPointerColor, getPointerLabel, animate, stagger,
-  debounce, throttle, highlightCode, escapeHtml, EventEmitter };
+  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, EventEmitter };

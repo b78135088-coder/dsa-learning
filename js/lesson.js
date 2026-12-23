@@ -4,7 +4,7 @@
  */
 
 import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, createElement, debounce, highlightCode, getPointerColor } from './common.js';
+import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable } from './common.js?v=20241223_2';
 
 // Dynamically import syllabus with cache busting
 let syllabusModule = null;
@@ -6981,81 +6981,13 @@ function updateCodePanel(slug) {
   renderCode(code, currentLanguage);
 }
 
-// Code panel: drag the header to move the block anywhere, drag the bottom-right
-// grip to resize it (length + breadth). Double-click header or grip to reset.
+// Movable/resizable panels (Tier 1, DSA): Code, Visualization, Output, Algorithm Steps.
+// Shared implementation: makePanelMovable in common.js — drag header to move,
+// bottom-right corner grip to resize, corner ↺ button (or double-click) restores original place/size.
 function setupCodePanelDragResize() {
-  const panel = els.codePanel;
-  if (!panel) return;
-  const header = panel.querySelector('.panel-header');
-  const grip = els.codeResizeGrip;
-  const body = panel.querySelector('.code-body-scroll');
-  const editor = panel.querySelector('.code-editor');
-  const resetPanel = () => {
-    panel.classList.remove('code-floating', 'code-resized');
-    ['position', 'left', 'top', 'width', 'height', 'zIndex'].forEach((p) => { panel.style[p] = ''; });
-    if (body) { body.style.height = ''; body.style.maxHeight = ''; }
-    if (editor) { editor.style.height = ''; editor.style.maxHeight = ''; }
-  };
-  if (header) {
-    header.addEventListener('dblclick', (e) => {
-      if (e.target.closest('button, select, input')) return;
-      resetPanel();
-    });
-    header.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button, select, input')) return;
-      if (e.button && e.button !== 0) return;
-      const rect = panel.getBoundingClientRect();
-      const startX = e.clientX, startY = e.clientY, startL = rect.left, startT = rect.top;
-      let moved = false;
-      const onMove = (ev) => {
-        const dx = ev.clientX - startX, dy = ev.clientY - startY;
-        if (!moved && Math.hypot(dx, dy) < 4) return;
-        if (!moved) {
-          moved = true;
-          panel.classList.add('code-floating');
-          panel.style.left = `${startL}px`;
-          panel.style.top = `${startT}px`;
-          panel.style.width = `${rect.width}px`;
-          panel.style.height = `${rect.height}px`;
-        }
-        panel.style.left = `${Math.min(Math.max(startL + dx, -rect.width + 80), window.innerWidth - 60)}px`;
-        panel.style.top = `${Math.min(Math.max(startT + dy, 0), window.innerHeight - 50)}px`;
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-    });
-  }
-  if (grip) {
-    grip.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = panel.getBoundingClientRect();
-      const startX = e.clientX, startY = e.clientY;
-      const onMove = (ev) => {
-        const w = Math.max(260, rect.width + (ev.clientX - startX));
-        const h = Math.max(180, rect.height + (ev.clientY - startY));
-        panel.classList.add('code-resized');
-        panel.style.width = `${w}px`;
-        panel.style.height = `${h}px`;
-        if (body && header) {
-          body.style.maxHeight = 'none';
-          body.style.height = `${Math.max(80, h - header.offsetHeight)}px`;
-        }
-        if (editor) { editor.style.height = '100%'; editor.style.maxHeight = 'none'; }
-      };
-      const onUp = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-    });
-    grip.addEventListener('dblclick', (e) => { e.stopPropagation(); resetPanel(); });
-  }
+  [els.codePanel, $('#stagePanel'), $('#outputPanel'), $('#stepsPanel')].forEach((panel) => {
+    if (panel) makePanelMovable(panel);
+  });
 }
 
 // Most generators don't set exact line numbers — infer the executing line from the step

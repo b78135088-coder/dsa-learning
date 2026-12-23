@@ -5,7 +5,7 @@
  * lesson language switcher. Code is complete per topic (all operations).
  */
 import { PROGRAMMING_UNITS } from './programming-data.js?v=20241223_1';
-import { $, $$, highlightCode, escapeHtml } from './common.js';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable } from './common.js?v=20241223_2';
 
 let currentLang = 'java';
 let currentSlug = null;
@@ -121,6 +121,11 @@ function init() {
     const i = flat.findIndex((f) => f.lesson.slug === currentSlug);
     if (i >= 0 && i < flat.length - 1) renderLesson(flat[i + 1].lesson.slug);
   });
+
+  // Tier-1 parity with DSA: Programming code box is movable/resizable too
+  // (drag header, corner grip resize, corner ↺ button restores original place).
+  const progCodePanel = $('#codePanelProg');
+  if (progCodePanel) makePanelMovable(progCodePanel);
 
   document.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
