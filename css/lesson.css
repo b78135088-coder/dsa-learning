@@ -1240,6 +1240,10 @@ body {
 .tutor-box p { margin: 0 0 6px; font-size: 0.88rem; line-height: 1.6; color: var(--text); }
 .tutor-box p:last-child { margin-bottom: 0; }
 .tutor-box b { color: var(--primary); }
+.simple-box { border-left: 3px solid var(--success, #22c55e); background: rgba(34,197,94,.09); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-top: 10px; }
+.simple-box p { margin: 0 0 6px; font-size: 0.88rem; line-height: 1.6; color: var(--text); }
+.simple-box p:last-child { margin-bottom: 0; }
+.simple-box b { color: var(--success, #22c55e); }
 
 /* Movable/resizable panels (Tier 1): Code, Visualization, Output, Steps (DSA) + Code (Programming) */
 .movable-panel { position: relative; }

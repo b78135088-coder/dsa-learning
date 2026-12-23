@@ -6098,6 +6098,108 @@ const TUTOR_NOTES = {
   }
 };
 
+// Ultra-simple explanations for COMPLEX topics (basic language first, details below).
+// Rendered as the first box in the Problem panel: read this before anything else.
+const SIMPLE_NOTES = {
+  'big-o-basics': {
+    idea: `Big O answers one question: if the input becomes 2 times bigger, how much more work does the program do? O(1) means same work always. O(n) means double input, double work. O(n squared) means double input, about 4 times work. It never tells exact seconds - only how work grows.`,
+    like: `Think of packing a bag. Checking one pocket is O(1). Checking every pocket once is O(n). Checking every pocket against every other pocket is O(n squared) - it explodes fast.`
+  },
+  'amortized-analysis': {
+    idea: `Most adds to a growing list are cheap. Rarely, the list is full and everything must be copied into a bigger list. That one costly add looks scary, but it happens so rarely that the average cost per add is still O(1).`,
+    like: `Like paying a big yearly fee in small daily amounts: one day hurts, but averaged over the year it is small every day.`
+  },
+  'recursion-basics': {
+    idea: `A recursive function solves a big problem by solving a smaller copy of the same problem, again and again, until the copy is so small the answer is obvious. That stopping point is called the base case.`,
+    like: `Russian dolls: open the big doll, inside is a smaller doll, open that, and so on, until the tiniest doll that does not open. Then close them back up, one answer at a time.`
+  },
+  'gcd-euclid': {
+    idea: `GCD means the biggest number that divides both numbers exactly, with nothing left over. Euclid's trick: gcd(a, b) equals gcd(b, remainder when a is divided by b). The numbers shrink quickly until one becomes zero.`,
+    like: `Like measuring a long rope with a shorter rope again and again: each time you use the leftover piece to measure the last piece, until nothing is left. The last piece size is the GCD.`
+  },
+  'bit-operations': {
+    idea: `Computers store numbers as bits (0 and 1). Bit operations work directly on those bits: AND keeps bits that are 1 in both numbers, OR keeps bits that are 1 in either, XOR keeps bits that differ. Each operation is one very fast step.`,
+    like: `Think of light switches in a row. AND means ON only if both people say ON. OR means ON if at least one says ON. XOR means ON only if the two answers are different.`
+  },
+  'modular-arithmetic': {
+    idea: `Modulo means the remainder after division - like clock time wrapping around after 12. Modular arithmetic keeps only the remainder, so huge numbers stay small and safe to calculate with.`,
+    like: `A clock: 13 o'clock becomes 1, because 13 divided by 12 leaves remainder 1. Counting in dozens wraps exactly the same way - only the remainder matters.`
+  },
+  'binary-search-answer': {
+    idea: `Sometimes the answer itself is a number (like the smallest capacity that works) and checking a guess is easy, but finding the answer directly is hard. Then binary search works on the answer: try the middle guess, check if it works, and search the lower or upper half.`,
+    like: `Finding the right temperature for cooking: too hot, try lower; too cold, try higher. Every check cuts the possible range in half, so you land on the exact answer fast.`
+  },
+  'rotated-array-search': {
+    idea: `A sorted array can be rotated - cut at some point and the two halves swapped - so it looks sorted in two pieces. Binary search still works: at each step, first check which half is properly sorted, then see if the target falls inside that sorted half.`,
+    like: `A book torn at a random page and re-glued: each half is still in reading order. To find a page, first tell which half it belongs to, then search only there.`
+  },
+  'backtracking-basics': {
+    idea: `Backtracking tries choices one by one. When a choice leads to a dead end, you undo it and try the next choice. It is systematic trial and error, so no possibility is missed and failed ones are never retried.`,
+    like: `Solving a maze: take a path, hit a wall, go back to the last turning and try the other way. Mark dead ends in your mind so you never waste time on them again.`
+  },
+  'subsets': {
+    idea: `A subset is any selection of items from a list, including taking none or all of them. With n items there are 2 to the power n subsets (each item: in or out), so generating all of them is exponential - it only works for small n.`,
+    like: `Packing a lunch box: for each food item you decide yes or no. With 3 items there are 8 possible boxes: none, each alone, each pair, and all three together.`
+  },
+  'knapsack': {
+    idea: `You have a bag with a weight limit. Each item has a weight and a price (value). Pick which items to take so total price is highest, without crossing the weight limit. Trying all combinations is too slow, so DP remembers the best answer for every capacity.`,
+    like: `Shopping with a fixed-size bag: for every possible fullness of the bag, remember the best shopping done so far, and build bigger bags from smaller ones.`
+  },
+  'lcs': {
+    idea: `The longest common subsequence is the longest sequence that appears in the same order in both strings, skipping other characters. Example: ABCDE and ACE share ACE in order. You may skip characters, but kept ones must stay in order.`,
+    like: `Two people's daily routines: find the longest same-order part of their habits. You can skip steps in both routines, but the kept steps must appear in the same order.`
+  }
+  ,
+  'lis': {
+    idea: `The longest increasing subsequence is the longest list of numbers you can pick - taken in their original order - where each next number is bigger than the previous one. Gaps are allowed; only order and rising values matter.`,
+    like: `Picking the longest strictly rising run from a shuffled score list: you may skip scores, but the ones you pick must keep rising and stay in their original order.`
+  },
+  'coin-change': {
+    idea: `Given coin values, find the fewest coins that make a target amount. Coins can be reused unlimited times. Greedy largest-first can fail, so DP tries every coin for every amount and keeps the true minimum.`,
+    like: `Paying exactly 6 rupees with coins 1, 3, 4: greedy pays 4+1+1 (3 coins), but 3+3 uses only 2. Checking all options finds the real best, greedy guesses can miss.`
+  },
+  'grid-dp': {
+    idea: `Moving only right or down on a grid, every cell can be reached from the top or from the left. Once you know the best cost (or number of ways) for those two neighbours, the current cell is easy. Fill row by row.`,
+    like: `Delivery travel through city blocks where you only move right or down: the cheapest way to reach a crossing is the cheaper of coming from above or from the left.`
+  },
+  'segment-tree': {
+    idea: `A segment tree is a tree built over an array where each node stores the sum (or min/max) of its part of the array. A range query visits just a few nodes that exactly cover your range. An update fixes the nodes on one path. Both take logarithmic (halving) time.`,
+    like: `A company org chart: each manager knows the total salary of their whole team. To get one team's total you read a few managers, not every employee.`
+  },
+  'fenwick-tree': {
+    idea: `A Fenwick tree (BIT) is a compact array that stores partial sums, so prefix sums and point updates both take logarithmic time. It uses less memory than a segment tree (n instead of 4n) because it stores fewer, overlapping blocks of sums.`,
+    like: `Notebook margin notes: instead of copying the full total on every page, you keep running subtotals at intervals, so any total can be rebuilt from a few notes.`
+  },
+  'dijkstra': {
+    idea: `Dijkstra finds the cheapest travel cost from a start city to all other cities, when all roads have positive lengths. Always expand the closest not-yet-finished city next (using a min-heap). Once a city is expanded with the smallest distance, that distance is final and correct.`,
+    like: `Exploring from home with a priority list: always walk to the nearest unexplored place next. When you finally reach a place by the shortest known route, no shorter route can appear later.`
+  },
+  'bellman-ford': {
+    idea: `Like Dijkstra, but roads may have negative lengths (think discounts). It relaxes every road many times: after round k, the best paths using at most k roads are correct. If one extra round still improves a distance, a negative cycle (endless discount loop) exists.`,
+    like: `Checking every shortcut again and again: the first pass finds one-road savings, later passes find savings that need two roads, then three, and so on - until nothing improves.`
+  },
+  'mst': {
+    idea: `A minimum spanning tree connects all places with roads so total road length is smallest, with no loops wasted. Any connected network needs at least (places - 1) roads. Prim's grows one tree by the cheapest outgoing road; Kruskal's adds cheapest roads overall while skipping loops.`,
+    like: `Connecting villages with cables as cheaply as possible: every village must be connected, total cable as small as possible, and never waste cable in a useless circle.`
+  },
+  'topological-sort': {
+    idea: `Topological order lists tasks so that every task comes after all its prerequisites. It exists only if there is no cycle (circular dependency like A needs B and B needs A). Method: repeatedly take tasks whose prerequisites are all already done.`,
+    like: `Getting dressed: socks before shoes, shirt before jacket. A valid order exists unless the clothes depend on each other in a circle - then getting dressed is impossible.`
+  },
+  'monotonic-stack': {
+    idea: `A monotonic stack keeps elements in decreasing (or increasing) order during one sweep. When a bigger element arrives, smaller elements popped can never be the answer for anything to their left - because the bigger element blocks them forever. Each element enters and leaves once: O(n).`,
+    like: `People joining a queue in line by height: a taller newcomer makes shorter waiting people irrelevant from the left side, because only the taller person will ever be seen next.`
+  },
+  'sliding-window-max': {
+    idea: `For every window of size k (a moving group of k elements), find its maximum. Rescanning each window is slow. A deque keeps only decreasing candidates: its front is always the current window maximum, expired elements leave the front, smaller blocked elements leave the back.`,
+    like: `Keeping the tallest person visible in a moving window: when someone taller arrives, shorter people behind them can never become the tallest while both are in view.`
+  },
+  'prefix-sum-map': {
+    idea: `Prefix sum at position j is the running total from the start up to j. A subarray sums to k exactly when an earlier prefix equals (current prefix - k). Counting those matches with a hash map answers in one pass - even with negative numbers, where sliding window breaks.`,
+    like: `A bank balance diary: profit between two dates is just the balance difference. To find stretches totalling exactly k, match pairs of diary entries whose balances differ by exactly k.`
+  }
+};
+
 // ========================================
 // Initialization
 // ========================================
@@ -6211,6 +6313,12 @@ function loadProblemContent(slug) {
   let html = `<div class="problem-statement">${stmtHtml}</div>`;
   const gfgUrl = GFG_SOURCE[slug];
   if (gfgUrl) html += `<div class="gfg-source">Reference: <a href="${escapeHtml(gfgUrl)}" target="_blank" rel="noopener noreferrer">GeeksforGeeks</a> — aligned with the GFG article, explained here in short own words.</div>`;
+  const simple = SIMPLE_NOTES[slug];
+  if (simple) {
+    html += `<div class="simple-box"><div class="tutor-head">🟢 In Very Simple Words — read this first</div>`
+      + `<p><b>Big idea:</b> ${escapeHtml(simple.idea)}</p>`
+      + `<p><b>Think of it like:</b> ${escapeHtml(simple.like)}</p></div>`;
+  }
   const tutor = TUTOR_NOTES[slug];
   if (tutor) {
     html += `<div class="tutor-box"><div class="tutor-head">🧑‍🏫 Tutor Explanation — why you are learning this topic</div>`

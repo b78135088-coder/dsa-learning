@@ -4,7 +4,7 @@
  * Every lesson is available in Java, Python and C++ (tabs), like the DSA
  * lesson language switcher. Code is complete per topic (all operations).
  */
-import { PROGRAMMING_UNITS } from './programming-data.js?v=20241223_1';
+import { PROGRAMMING_UNITS } from './programming-data.js?v=20241223_2';
 import { $, $$, highlightCode, escapeHtml, makePanelMovable } from './common.js?v=20241223_2';
 
 let currentLang = 'java';
@@ -66,7 +66,9 @@ function renderLesson(slug) {
   pb.className = `priority-badge priority-${unit.priority.toLowerCase()}`;
   document.title = `${lesson.title} — Programming (Java/Python/C++)`;
 
-  $('#coreBody').innerHTML = `<p style="margin:0;line-height:1.65;">${escapeHtml(lesson.core)}</p>`;
+  $('#coreBody').innerHTML = (lesson.simple
+    ? `<div class="simple-box" style="margin-top:0;margin-bottom:10px;"><div class="tutor-head">🟢 In Very Simple Words — read this first</div><p>${escapeHtml(lesson.simple)}</p></div>`
+    : '') + `<p style="margin:0;line-height:1.65;">${escapeHtml(lesson.core)}</p>`;
   $('#outputBody').textContent = lesson.output || '—';
   $('#pointsBody').innerHTML = listHtml(lesson.points);
   $('#mistakesBody').innerHTML = listHtml(lesson.mistakes);

@@ -1428,6 +1428,7 @@ int main() {
       {
         slug: "abstraction-polymorphism",
         title: "Abstraction, Interfaces & Polymorphism",
+        simple: "Abstraction means using a remote control without knowing the TV wiring inside. Polymorphism means pressing the same button does different actions on different devices - you hold one Shape reference, but each real object behaves its own way.",
         core: "Core idea: abstraction exposes WHAT (contract) while hiding HOW. An abstract class is a partial template (shared state + abstract methods subclasses must implement); an interface is a pure contract (Java 8+: default methods allowed). Choose interface for capabilities many classes share, abstract class for shared code + state + enforced steps. Polymorphism = one reference type, many behaviours: the RUNTIME object decides which method runs. Upcasting (child -> parent ref) enables it; downcasting needs instanceof checks.",
         java: `// Interface: pure contract (capability)
 interface Drawable {
@@ -1823,6 +1824,7 @@ int main() {
       {
         slug: "collections-overview",
         title: "Collections Map — List, Set, Map, Queue, Deque (Choosing)",
+        simple: "Collections are ready-made containers with promises: a list keeps order, a set rejects duplicates, a map links keys to values, a queue serves people in turn. Choosing the right container is choosing the right promise for your job.",
         core: "Core idea: collections are ready-made containers with GUARANTEED complexity — pick by the operations you need, not by habit. List = ordered, duplicates allowed, index access. Set = no duplicates, membership tests. Map = key->value lookups. Queue = FIFO processing. Deque = double-ended (stack AND queue). The interview skill is CHOOSING: frequency counting -> HashMap; unique elements -> HashSet; sorted order -> Tree* or sort; heap -> PriorityQueue; LIFO/queue both ends -> ArrayDeque.",
         java: `import java.util.*;
 
@@ -2122,6 +2124,7 @@ int main() {
       {
         slug: "hashmap-frequency",
         title: "HashMap & HashSet — Frequency Counting, equals/hashCode",
+        simple: "A hash map is a superhero register book: give it a key and it jumps almost straight to that key answer instead of checking every page. It works by turning the key into a bucket number - and equal keys must always get the same bucket number, otherwise answers get lost.",
         core: "Core idea: a hash structure buckets keys by HASH CODE into an array of buckets; lookup jumps to one bucket and compares keys with equals — average O(1). The contract: equal objects MUST have equal hashCodes, and hashCode must stay stable while the object is a key. Break it and entries 'disappear' (looked up in the wrong bucket). Sorting variant (TreeMap) trades speed O(log n) for ordered keys. Frequency counting is the canonical HashMap program: getOrDefault(x,0)+1 per element.",
         java: `import java.util.*;
 
@@ -2283,6 +2286,7 @@ int main() {
       {
         slug: "queue-deque-pq",
         title: "Queue, Deque & PriorityQueue — Comparable vs Comparator",
+        simple: "A queue is a line of people: first come, first served. A deque is a line you can join or leave from both ends. A priority queue always serves the most important person first, like an emergency ward serving the most serious patient first.",
         core: "Core idea: Queue = FIFO (offer/poll/peek). Deque = both ends: it is the modern Java stack AND queue (ArrayDeque push/pop/peek + offer/poll). PriorityQueue = heap-ordered: smallest (or largest, with reverse comparator) comes out first — the engine of Dijkstra, scheduling and 'k largest' problems. Ordering custom objects needs Comparable (natural order, inside the class) or Comparator (external rule) — know both.",
         java: `import java.util.*;
 
@@ -2719,6 +2723,7 @@ int main() {
       {
         slug: "exceptions",
         title: "Exceptions — try/catch/finally, throw/throws, Custom & try-with-resources",
+        simple: "An exception is an alarm bell: something went wrong, normal steps stop, and the program looks for someone who knows how to handle that type of problem. The finally part is the cleanup step that always runs, alarm or no alarm.",
         core: "Core idea: an exception is an abnormal-event OBJECT that unwinds the call stack until a matching catch handles it. Checked exceptions (Java IOException...) must be declared (throws) or handled — compiler forces you. Unchecked (NullPointer, IllegalArgument...) are runtime bugs. finally ALWAYS runs (cleanup) — except System.exit. throw = raise here; throws = declare in signature. Custom exceptions model domain errors (InvalidAgeException). try-with-resources auto-closes files/connections. Python/C++ have NO checked exceptions — everything is runtime; the try/except/finally (Python) and try/catch (C++) mechanics carry over.",
         java: `import java.io.*;
 
@@ -2898,6 +2903,7 @@ int main() {
       {
         slug: "generics",
         title: "Generics — Generic Class/Method, Bounds & Wildcards",
+        simple: "Generics let one class work with any type safely, like a box that can hold apples or books but never mixes them by mistake. The type is checked when you compile, so errors show early instead of during running. In C++ this is called templates; in Python it is only hints for your editor.",
         core: "Core idea: generics parameterize TYPES (Box<T>) so one class/method works safely for any type without casts or bugs. Bounds (T extends Number) restrict T to a family. Wildcards (? extends T = producer, ? super T = consumer) fix variance problems when you only READ or only WRITE a collection. Java uses type ERASURE (T vanishes at runtime); C++ TEMPLATES instantiate real code per type (zero erasure); Python has no generics at runtime — typing annotations only.",
         java: `import java.util.*;
 
@@ -3072,6 +3078,7 @@ int main() {
       {
         slug: "lambdas-streams",
         title: "Lambdas, Streams & Optional",
+        simple: "Think of data flowing through a factory line: filter throws away bad items, map changes each item, sorted arranges them. Nothing happens until the final step collects the result. A lambda is a tiny unnamed function used as one step in the line.",
         core: "Core idea: a pipeline over a collection: SOURCE -> intermediate ops (filter/map/sorted/limit — lazy, return streams) -> ONE terminal op (collect/count/reduce/forEach — triggers execution). Lambdas are anonymous functions for behaviour-as-value (Predicate/Function/Consumer/Supplier). Optional<T> replaces null returns with an explicit maybe-value, forcing callers to handle absence. Python: comprehensions + map/filter/lambda + functools.reduce. C++: <algorithm> + lambdas (no Streams API).",
         java: `import java.util.*;
 import java.util.stream.*;
@@ -3222,6 +3229,7 @@ int main() {
       {
         slug: "jvm-memory",
         title: "JVM Memory — Stack vs Heap, GC & Class Loading",
+        simple: "Your program has two desks: the stack (small notes for the current task, thrown away when the task ends) and the heap (big storage for objects, cleaned by the garbage collector when nobody points at them anymore). Static data lives in one shared cupboard for the whole class.",
         core: "Core idea: the JVM splits memory by LIFETIME. Stack (per thread): frames with locals + primitive values — fast, auto-freed on return, bounded depth (deep recursion overflows it). Heap (shared): objects + arrays — slower, garbage-collected when unreachable. Static fields + class metadata live in Metaspace. Class loading: load -> link (verify/prepare/initialize static blocks) -> initialize on FIRST active use. Knowing this explains pass-by-value, StackOverflowError, and why locals need initialization but fields don't.",
         java: `public class JvmMemory {
     // STATIC block: runs ONCE when class is initialized (first active use)
@@ -3355,6 +3363,7 @@ int main() {
       {
         slug: "threads",
         title: "Threads, Race Conditions, Synchronization & Executors",
+        simple: "Threads are workers sharing one notebook (the memory). If two workers write in the notebook at the same time without taking turns, updates get lost - that is a race condition. A lock makes them take turns inside the critical part, so nothing is lost.",
         core: "Core idea: threads share the heap but NOT the stack — shared mutable state + unsynchronized access = RACE CONDITION (lost updates). Two fixes: make the critical section atomic (synchronized / lock / atomic) so only one thread runs it at a time, or eliminate sharing. Executors manage a thread POOL (reuse threads, queue tasks, get Futures). Repair rule: shared + mutable + accessed by multiple threads => synchronize or use concurrent/atomic types. Virtual threads (Java 21) make blocking I/O cheap with millions of lightweight threads.",
         java: `import java.util.concurrent.*;
 
@@ -3661,6 +3670,7 @@ int main() {
       {
         slug: "build-test-backend",
         title: "Build Tools, JUnit, JDBC & REST Basics",
+        simple: "Three professional habits in one lesson: a build tool assembles your whole project with one command, tests automatically check your code still works after every change, and a backend serves data over the web using simple request steps - GET means read, POST means create, DELETE means remove.",
         core: "Core idea: professional code is BUILT (Maven/Gradle resolve dependencies + compile + test), TESTED (JUnit asserts expected behaviour), and CONNECTED (JDBC/SQL to databases, REST/HTTP + dependency injection in Spring Boot backends). This lesson gives you the complete minimal shapes: project layout, a real JUnit test, a JDBC CRUD skeleton, and the REST/DI concepts. Python: pip/pytest + sqlite3. C++: CMake + assert-based tests (no JDBC standard — use a driver lib like SQLite C API).",
         java: `// ===== Maven layout =====
 // myapp/
