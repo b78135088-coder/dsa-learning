@@ -5294,18 +5294,17 @@ For mask = 0 to 2ⁿ-1: include element i if mask's i-th bit is set.
     defaultInput: '[3, 2, 1, 5, 6, 4], 2'
   },
   'merge-sorted-lists': {
-    statement: `Merge k sorted linked lists using min-heap of size k.
+    statement: `Merge two sorted linked lists into one sorted list, reusing the existing nodes.
 
-**Algorithm:**
-- Push first node of each list into min-heap
-- Pop min, add to result, push next node from same list
-- Repeat until heap empty
+**Method:** keep a dummy head node for the result. Repeatedly compare the front nodes of both lists, attach the smaller one to the result, and advance that list. When one list ends, attach the whole remainder of the other.
 
-**Time:** O(N log k) where N = total nodes | **Space:** O(k)`,
+**Example:** 1 -> 2 -> 4 and 1 -> 3 -> 4 become 1 -> 1 -> 2 -> 3 -> 4 -> 4. Time O(m + n), extra space O(1) (no new nodes, just rewiring).
+
+**Note:** merging *k* lists is a different problem — see Merge K Sorted Lists (heap-based) in the Heaps unit.`,
     examples: [
-      { input: '[[1,4,5], [1,3,4], [2,6]]', output: '[1, 1, 2, 3, 4, 4, 5, 6]' }
+      { input: '1 -> 2 -> 4  and  1 -> 3 -> 4', output: '1 -> 1 -> 2 -> 3 -> 4 -> 4' }
     ],
-    defaultInput: '[[1,4,5], [1,3,4], [2,6]]'
+    defaultInput: '[[1,3,5],[2,4,6]]'
   },
   // Unit 10: Graphs
   'dfs': {
@@ -5891,6 +5890,214 @@ dp[i][w] = max(dp[i-1][w], val[i-1] + dp[i-1][w-wt[i-1]]) if wt[i-1] ≤ w
   }
 };
 
+// Tutor explanations for topics whose problem statement was too short/heavy.
+// Structure per topic: why we need it, what it does in simple words, when you will use it.
+const TUTOR_NOTES = {
+  'tabulation': {
+    why: `Recursion with memoization still pays for function calls and can overflow the stack on big inputs, and sometimes you know the order to compute answers (small to big) in advance. Tabulation removes recursion entirely.`,
+    what: `Think of filling an answer sheet left to right: first write the trivial answers (base cases), then compute every bigger answer from smaller ones you already wrote, until you reach the cell you wanted. No calls, no stack — just a loop filling cells.`,
+    when: `Use it when subproblems have a clear order (fibonacci-like, knapsack grids, edit distance) and you want predictable memory and time. Interviewers love asking you to convert a recursion into tabulation.`
+  },
+  'memoization': {
+    why: `Plain recursion recomputes the same subproblem thousands of times — naive fibonacci is famously slow. If a problem repeats smaller versions of itself, remembering answers turns exponential work into linear work.`,
+    what: `Imagine a helper with a notebook. Before calculating, check the notebook: if the answer is written, copy it instantly. If not, calculate it (recursively, using the same rule) and write it down before returning. That notebook is the cache.`,
+    when: `Use top-down DP when the recursion is natural and you only need some subproblems. Recognise it by overlapping subproblems plus optimal substructure in a recursive solution.`
+  },
+  'frequency-table': {
+    why: `Many questions are secretly "how many times does each thing appear" — most frequent element, duplicates, anagrams. Counting by comparing every pair is O(n squared); a map counts in one pass.`,
+    what: `Keep a register (hash map) of value to count. Read the array like a tally sheet: every time a value appears, tick its register line. At the end, the register is the frequency table.`,
+    when: `Use whenever you need counts, duplicates removed, or most-common answers. It is also the first building block for cache and LRU-style problems.`
+  },
+  'connected-components': {
+    why: `Graphs often split into separate islands — friend groups, networks, regions. You need to count the islands and know which nodes belong together, without counting one island twice.`,
+    what: `Pick any unvisited node and flood-fill its whole island with BFS or DFS, marking everything reached. That filled island is one component. Repeat from the next unvisited node. The number of floods you needed is the answer.`,
+    when: `Use for counting groups in networks and social graphs, checking whether a graph is connected, and as a subroutine inside other graph problems.`
+  },
+  'queue-operations': {
+    why: `Real systems process things in arrival order — print jobs, requests, BFS layers. A queue guarantees first-in-first-out, so nothing waits unfairly and traversal layers stay correct.`,
+    what: `Think of a line at a ticket counter: join at the rear, serve from the front. Enqueue means joining the line, dequeue means the front person is served and leaves, peek means looking at who is first without serving them.`,
+    when: `Use a queue (Java ArrayDeque, Python deque, C++ queue) whenever arrival order matters: BFS, scheduling, buffering, level-order traversal.`
+  },
+  'climbing-stairs': {
+    why: `Counting every possible route sounds like it needs trying all combinations — exponential work. But the answer for n stairs only needs the answers for n-1 and n-2, so the whole problem collapses to fibonacci.`,
+    what: `You reach stair n either by one step from n-1 or a double step from n-2. So ways(n) = ways(n-1) + ways(n-2). Instead of exploring every path, build answers from the ground up.`,
+    when: `This is the first DP pattern to master: tiny, and it teaches recurrence, base cases, and iteration. Every harder DP — house robber, coin change — is this idea grown up.`
+  },
+  'space-optimization': {
+    why: `A full DP table can be huge when each answer only needs the previous row or the previous two values. Keeping only what you need cuts memory from O(n squared) to O(n) or O(1) — often the difference between passing and a memory-limit error.`,
+    what: `Ask: does cell (i, j) only read row i-1 and the current row? Then throw away old rows and keep two rolling rows. For 1D DP that depends on the last two values, keep just two variables and roll them forward.`,
+    when: `Use after normal DP works, when constraints are large. In interviews, always mention this as the follow-up optimisation.`
+  },
+  'stack-operations': {
+    why: `Many processes are naturally last-in-first-out: undo actions, the browser back button, function calls, matching brackets. A stack models "most recent first" exactly, in O(1) per operation.`,
+    what: `Like a pile of plates: push puts a plate on top, pop removes the top plate and hands it to you, peek just looks at the top plate without removing it. Always check isEmpty before popping.`,
+    when: `Use for bracket matching, expression evaluation, undo systems, DFS, and monotonic-stack tricks. In Java prefer ArrayDeque; never pop without checking empty first.`
+  },
+  'tree-balance': {
+    why: `A tree that grows only on one side is really a linked list in disguise — searches degrade from O(log n) to O(n). Balanced means every node has left and right heights differing by at most 1, which keeps the tree bushy and fast.`,
+    what: `Compute heights bottom-up (post-order). At each node, compare left height vs right height, return the maximum height upward, and report unbalanced the moment any difference exceeds 1.`,
+    when: `Use it as a health check on input trees, and it is also the concept behind AVL and red-black trees. It teaches the powerful pattern of returning height plus validity from children.`
+  },
+  'bellman-ford': {
+    why: `Dijkstra breaks with negative edges, because a shortcut that reduces distance can show up late. Currency exchange and some road networks have negative weights, so you need an algorithm that tolerates them — and can detect negative cycles, where money loops forever.`,
+    what: `Relax every edge, V-1 times: for each edge u to v, if going via u is cheaper, update dist[v]. After k rounds, shortest paths using at most k edges are correct. One extra round: if anything still improves, a negative cycle exists.`,
+    when: `Use only when negative edges are possible. It is slower than Dijkstra — O(V x E) — so pay this cost only when negatives force you to.`
+  }
+  ,
+  'kth-largest': {
+    why: `Sorting everything just to find the 3rd biggest element wastes time when the array is huge and k is tiny. You only need the top k winners, not the full ranking.`,
+    what: `Keep a min-heap of exactly k elements — your current top-k candidates, with the smallest of them (the weakest winner) at the root. Feed numbers one by one: if a number beats the root, it joins the heap and the root leaves. At the end, the root is the k-th largest.`,
+    when: `Use for "k-th largest/smallest", top-k frequent, and streaming top-k questions. Complexity O(n log k) instead of O(n log n) sorting.`
+  },
+  'grid-dp': {
+    why: `Moving on a grid has overlapping subproblems: many paths pass through the same cell, and recomputing them wastes exponential time. DP computes each cell once from its top and left neighbours.`,
+    what: `Fill the grid like reading a page, left-to-right, top-to-bottom. Each cell's answer (min cost to reach it, or number of ways) comes only from above and left — cells already filled. The bottom-right cell is your final answer.`,
+    when: `Use for unique paths, minimum path sum, and obstacle grids. It is the 2D version of climbing stairs — master 1D DP first, then this feels easy.`
+  },
+  'cycle-detection-graph': {
+    why: `Cycles decide whether tasks can be scheduled, whether a network has a loop, and whether prerequisites deadlock. Detecting them early prevents infinite loops in traversal.`,
+    what: `Run DFS keeping three colours per node: unvisited, in-progress (on the current path), done. If you reach a node that is still in-progress, you walked back into your own path — that is a cycle. In undirected graphs, also remember the parent you came from.`,
+    when: `Use for course scheduling, dependency checks, and graph validity. It is the same colouring trick reused in topological sort.`
+  },
+  'house-robber': {
+    why: `Greedy fails here: robbing the richest house blocks its neighbours, so picking the biggest single house can lose overall. You must compare combinations, which is exactly what DP stores.`,
+    what: `For each house decide rob or skip. Best loot up to house i is: either skip house i (best up to i-1) or rob it (best up to i-2, plus this house). Keep just two running values and roll forward.`,
+    when: `Use whenever consecutivepicking is forbidden (circular variant: solve twice, excluding first/last). It is climbing-stairs DP with a max instead of a sum.`
+  },
+  'meeting-rooms': {
+    why: `Calendars, classrooms and machines all ask the same question: can these intervals share one resource, or how many resources do we need at peak? Wrong answers mean double-booked rooms.`,
+    what: `Sort meetings by start time. For "can attend all", check each start against the previous end. For "minimum rooms", sweep in start order while a min-heap tracks when rooms free up; if the next meeting starts before the earliest-freeing room is ready, you need one more room.`,
+    when: `Use for scheduling, platform counts, and interval overlap questions — the sorting-first reflex applies to most greedy interval problems.`
+  },
+  'priority-queue': {
+    why: `A normal queue serves in arrival order, but scheduling, Dijkstra and top-k problems need "most urgent / smallest / largest first". A priority queue always hands you the highest-priority element next.`,
+    what: `Under the hood it is a heap in an array: the top element is always the winner. Insert and remove-the-winner both cost O(log n) because the heap only rearranges along one root-to-leaf path. Java's PriorityQueue is a min-heap by default.`,
+    when: `Use whenever you repeatedly need the min or max while the set keeps changing: Dijkstra, merge k sorted lists, kth largest, scheduling by priority.`
+  },
+  'dfs': {
+    why: `Some problems need to explore a path completely before trying alternatives — mazes, puzzles, dependency chains. BFS explores level by level; DFS dives deep first, which matches recursion and backtracking thinking.`,
+    what: `Go as deep as you can along one path, marking nodes visited. When you cannot go deeper, backtrack to the last branching point and try the next option. Recursion (call stack) or an explicit stack both implement this "go deep, then retreat" walk.`,
+    when: `Use for connected components, cycle detection, topological sort, path-finding in mazes, and islands. Prefer iterative stack when recursion depth may explode.`
+  },
+  'number-of-islands': {
+    why: `Counting land masses on a map, components in a network, or regions in an image all reduce to: how many separate groups of connected 1s exist? Brute-force rescanning double-counts groups.`,
+    what: `Scan every cell. When you find an unvisited land cell, that starts a new island: flood-fill (BFS/DFS) to mark the whole island visited so it is never counted again. Each flood is exactly one island.`,
+    when: `Use for grid component counting — maps, images, flood fill. The same flood idea answers connected-components in graphs.`
+  },
+  'coin-change': {
+    why: `Greedy fails with arbitrary coins (amount 6 with coins 1,3,4: greedy takes 4+1+1 = 3 coins, optimum is 3+3 = 2). You need DP to guarantee the true minimum.`,
+    what: `dp[a] = fewest coins for amount a. For each amount, try every coin c not larger than a: dp[a] = 1 + min(dp[a-c]). Fill amounts from 0 upward; unreachable amounts stay infinity. Answer is dp[target].`,
+    when: `Use for minimum-coins / ways-to-make-change problems. It teaches unbounded knapsack thinking: unlike 0/1 knapsack, the same coin can be reused.`
+  },
+  'lcs': {
+    why: `Comparing two sequences — document diffs, DNA strands, version files — needs the longest part they share in order. Trying every common subsequence is exponential.`,
+    what: `dp[i][j] = longest common subsequence of the first i chars of A and first j chars of B. If the current chars match, take 1 + dp[i-1][j-1]; otherwise take the better of skipping a char from A or from B. Fill the table; it answers LCS length.`,
+    when: `Use for sequence comparison, diff tools, and as the template for edit distance and other string DP. If you can fill this table, most 2D string DP falls into place.`
+  }
+  ,
+  'two-sum': {
+    why: `Checking every pair takes O(n squared) and times out on big arrays. The trick is to turn the partner search into an O(1) lookup: for each number x, you only need to know if (target - x) was already seen.`,
+    what: `Walk the array once keeping a hash map from value to its index. For each x, compute the complement you still need (target - x). If the complement is in the map, you found the pair. Otherwise store x and move on. One pass, O(n).`,
+    when: `Use for any "find two elements with property P" problem. It is the most-asked hashmap pattern in interviews — learn the complement idea, not just the code.`
+  },
+  'deque-operations': {
+    why: `Sometimes you need to add or remove from BOTH ends — sliding-window maximum, undo/redo buffers, palindrome checks. A plain queue or stack only serves one end efficiently.`,
+    what: `A deque (pronounced "deck") is a double-ended queue: insert/delete at front or rear, all O(1). Used as a queue it serves FIFO; used as a stack it serves LIFO; used cleverly (maintaining decreases) it powers sliding-window maximum in O(n).`,
+    when: `Use for sliding-window problems, BFS with both-end access, and circular buffers. In Java use ArrayDeque; in Python collections.deque; in C++ std::deque.`
+  },
+  'segment-tree': {
+    why: `Range questions ("sum/min/max between l and r") with point updates are painful naively: a query rescans O(n) elements, and an update or query repeated millions of times times out. Prefix sums fix queries but break on updates.`,
+    what: `Build a binary tree over the array where each node stores the aggregate (sum/min/max) of its segment, in an array of size 4n. A range query visits O(log n) nodes that together cover the range; an update fixes O(log n) nodes on one root-to-leaf path. Stored aggregates make both fast.`,
+    when: `Use when you need range queries WITH updates — the classic hard-data-structure interview topic. If there are no updates, prefix sums are simpler and faster.`
+  },
+  'prefix-sum-map': {
+    why: `Counting subarrays with sum k by brute force is O(n squared), and a sliding window fails when negatives exist (window sums stop being monotonic). Prefix sums plus a frequency map solves it in O(n) even with negatives.`,
+    what: `Let prefix[j] be the sum up to j. A subarray (i+1..j) sums to k exactly when prefix[j] - prefix[i] = k, i.e. prefix[i] = prefix[j] - k. So while scanning, count how many earlier prefixes equal (current prefix - k) using a frequency map.`,
+    when: `Use for "count subarrays with sum k", zero-sum subarrays, and divisible-by-k counting. It also powers Fenwick-style dynamic problems later.`
+  },
+  'linear-search': {
+    why: `Sometimes data is unsorted, tiny, or arrives as a stream — binary search simply cannot run. Linear search is the honest baseline every faster search must beat, and interviewers check you know its cost.`,
+    what: `Walk from the first element to the last, comparing each with the target. Stop the moment you match; if you reach the end, the target is absent. No assumptions about order — that freedom is its strength and its weakness.`,
+    when: `Use for unsorted or very small data, and as the correctness reference for fancier searches. Cost: O(n) time, O(1) space. Know when NOT to use it (sorted data -> binary search).`
+  },
+  'permutations': {
+    why: `Arrangements matter everywhere — seating plans, passwords, anagrams, scheduling orders. The count explodes factorially, so generation must be systematic: fix one choice, recurse on the rest, undo, try the next.`,
+    what: `Backtracking with swapping: at position i, try every remaining element in slot i (swap it in), recurse to fill i+1, then swap back (undo). When i reaches the end, the whole array is one permutation. Fix-explore-undo guarantees none are missed or repeated.`,
+    when: `Use for generating all orderings (next-permutation variants, anagram generation). Warn yourself: n! grows brutally — n=10 is already 3.6 million.`
+  },
+  'subarray-sum-k': {
+    why: `This is the classic "sliding window breaks" trap: with negative numbers, extending a window can decrease its sum, so two-pointer logic fails. Interviewers use it to check you choose the right tool, not just the fashionable one.`,
+    what: `Use prefix sums with a frequency map (same core as prefix-sum-map): count earlier prefixes equal to (current prefix - k). Seeding the map with prefix 0 (empty prefix, count 1) catches subarrays starting at index 0. O(n) time handles negatives correctly.`,
+    when: `Use whenever counting subarrays by sum, especially with negatives allowed. If all numbers are non-negative and you need the longest such subarray, sliding window is simpler.`
+  },
+  'next-greater-element': {
+    why: `For each element you often need the next bigger one to the right (stock spans, temperature waits, histogram problems). Naive scanning is O(n squared) — every element rescans ahead.`,
+    what: `Sweep right to left with a monotonic (decreasing) stack. Pop everything smaller than current — it can never be the answer for anything further left, because current blocks it. The stack top (if any) is the next greater element; then push current. Each element is pushed/popped once: O(n).`,
+    when: `Use for next-greater/smaller, previous-greater, stock span, and histogram-area problems. The monotonic stack is the pattern; the problems are just costumes.`
+  },
+  'merge-sorted-lists': {
+    why: `Two sorted streams (merged logs, two sorted files) must become one sorted stream without resorting everything. Sorting again wastes the order you already have.`,
+    what: `Keep one pointer (cursor) at the front of each list. Repeatedly attach the smaller front node to the result and advance that list's cursor. A dummy head node makes the first attachment painless. When one list ends, tack the rest of the other on whole.`,
+    when: `Use for merging sorted linked lists and as the merge step inside merge sort. Cost O(m + n) time and O(1) extra space because nodes are rewired, not copied.`
+  },
+  'lis': {
+    why: `Finding the longest increasing run (not substring — gaps allowed) by checking every subsequence is exponential. Yet the answer length has a beautiful O(n log n) patience-sorting trick.`,
+    what: `Maintain "tails": tails[len] = smallest possible tail value of an increasing subsequence of length len+1. For each x, binary-search where x extends the piles (replace the first tail >= x). The size of tails at the end is the LIS length (reconstruction needs parent links).`,
+    when: `Use for longest increasing subsequence length and patience-sorting problems. Note tails is NOT an actual subsequence — only its length is correct.`
+  }
+  ,
+  'knapsack': {
+    why: `Choosing items under a weight limit to maximise value is the classic resource problem — exam subjects, budget shopping, cargo loading. Greedy by value or by lightness both fail on crafted cases, so DP must compare take-vs-skip properly.`,
+    what: `dp[i][w] = best value using the first i items within capacity w. For item i (weight wt, value v): skip it (dp[i-1][w]) or take it if it fits (v + dp[i-1][w-wt]); keep the larger. Fill the table item by item; dp[n][W] is the answer. 1D optimisation iterates capacity backwards.`,
+    when: `Use for 0/1 selection under a capacity. Master the take-or-skip decision — it reappears in subset-sum, partition, and target-sum problems.`
+  },
+  'bst-validate': {
+    why: `A tree that merely looks like a BST (each node between its children locally) can still be invalid globally — a deep node can break a distant ancestor's bound. Checking validity protects every BST algorithm that trusts the ordering.`,
+    what: `Carry an allowed (low, high) range down the recursion. A node must lie strictly inside its range; its left child inherits (low, node), its right child inherits (node, high). Any violation invalidates the tree. Equivalent view: inorder traversal must be strictly increasing.`,
+    when: `Use to validate BST inputs before searching/inserting, and as the template for range-carrying recursion — the same idea validates heap and segment properties.`
+  },
+  'group-anagrams': {
+    why: `Grouping anagrams by comparing every pair is O(n squared) string compares. Anagrams share a canonical fingerprint, so hashing the fingerprint groups them in one pass.`,
+    what: `Compute a key per word that all anagrams share — sorted letters ("eat" -> "aet") or letter counts. Put the word into a hash map bucket under its key. Words landing in the same bucket are anagrams of each other.`,
+    when: `Use for anagram grouping, duplicate detection up to equivalence, and any "group by canonical form" problem. Letter-count keys beat sorting when words are long.`
+  },
+  'list-middle': {
+    why: `Linked lists have no random access, so "go to index n/2" needs two passes or counting first. The slow/fast trick finds the middle in one pass with O(1) memory — a favourite interview warm-up.`,
+    what: `slow moves one node per step, fast moves two. When fast can no longer move two steps, slow has covered exactly half the list — it sits on the middle node. One pass, no length pre-count.`,
+    when: `Use for middle node, palindrome-via-reverse-second-half, and linked-list cycle detection (same two-pointer family).`
+  },
+  'doubly-linked-list': {
+    why: `Singly linked lists can only walk forward; deleting or inserting before a known node forces a walk from the head. Doubly lists pay one extra pointer per node to walk and edit in both directions.`,
+    what: `Each node holds prev and next references. Insertion/deletion at a known node is pure pointer rewiring on both neighbours — no traversal. Traversal can run head-to-tail or tail-to-head.`,
+    when: `Use when backward movement matters: LRU cache (doubly list + hash map), browser history, deque implementations. Trade-off: more memory and more pointer bugs.`
+  },
+  'bst-kth-smallest': {
+    why: `Finding the k-th smallest by sorting wastes the BST's built-in order. The inorder traversal of a BST is already sorted, so the k-th visited node is the answer — with augmentations it can be O(log n).`,
+    what: `Do an inorder (left, node, right) walk counting visited nodes. The moment the count reaches k, return that node's value — no need to visit the rest. Iterative version uses an explicit stack.`,
+    when: `Use for k-th order statistics on BSTs. Mention the augmentation upgrade (store subtree sizes) when interviewers ask how to beat O(h + k).`
+  },
+  'mst': {
+    why: `Connecting all nodes of a network (cables, roads, pipelines) as cheaply as possible, without loops, is a real-world cost problem. Any spanning tree has V-1 edges; the minimum one is the cheapest possible backbone.`,
+    what: `Prim's grows one tree by always adding the cheapest edge crossing from tree to outside (min-heap). Kruskal's sorts all edges and adds each if it does not form a cycle (union-find checks). Both are greedy and both are correct — cut/cycle properties guarantee it.`,
+    when: `Use for minimum-cost connection problems. Choose Prim's for dense graphs, Kruskal's for sparse; both run O(E log V) with a heap.`
+  },
+  'frequency-count': {
+    why: `Counting occurrences is the silent first step of half of hashing problems — most-frequent element, duplicates, mode, distribution checks. Doing it with nested comparisons is O(n squared).`,
+    what: `One pass with a hash map: for each value x, store count = getOrDefault(x, 0) + 1. Hash lookups are O(1) average, so the whole count is O(n) time and O(u) space for u distinct values.`,
+    when: `Use whenever a problem asks how often something appears, appears twice, or is most frequent. Sorting-based counting is the O(n log n) backup when you also need sorted output.`
+  },
+  'course-schedule': {
+    why: `Prerequisite chains can deadlock (A needs B, B needs A) making a degree impossible. Detecting this before enrolment saves students from impossible semesters — and the same test validates any dependency graph.`,
+    what: `Build the course graph (edge prerequisite -> course). A valid plan exists exactly when a topological order exists, which is equivalent to "no cycle". Kahn's algorithm (repeatedly take zero-indegree courses) either lists all courses or stalls on a cycle.`,
+    when: `Use for task scheduling with dependencies, build ordering, and deadlock detection. Cycle in dependency graph = impossible schedule.`
+  },
+  'trie': {
+    why: `Hash maps answer "is this exact word stored" but not "which stored words start with this prefix" — autocomplete, spell-check, IP routing all need prefix questions fast. A trie answers prefix queries in O(length of prefix).`,
+    what: `Each node holds child links per character; a word is the path from the root spelling it, with an end-of-word flag. Insert/search walk one node per character — cost depends on word length, not on how many words are stored.`,
+    when: `Use for autocomplete, prefix search, and dictionary problems. Memory is the trade-off: many nodes for large dictionaries — compressed tries (radix trees) fix that.`
+  }
+};
+
 // ========================================
 // Initialization
 // ========================================
@@ -6004,6 +6211,13 @@ function loadProblemContent(slug) {
   let html = `<div class="problem-statement">${stmtHtml}</div>`;
   const gfgUrl = GFG_SOURCE[slug];
   if (gfgUrl) html += `<div class="gfg-source">Reference: <a href="${escapeHtml(gfgUrl)}" target="_blank" rel="noopener noreferrer">GeeksforGeeks</a> — aligned with the GFG article, explained here in short own words.</div>`;
+  const tutor = TUTOR_NOTES[slug];
+  if (tutor) {
+    html += `<div class="tutor-box"><div class="tutor-head">🧑‍🏫 Tutor Explanation — why you are learning this topic</div>`
+      + `<p><b>Why we need it:</b> ${escapeHtml(tutor.why)}</p>`
+      + `<p><b>What it actually does:</b> ${escapeHtml(tutor.what)}</p>`
+      + `<p><b>When you will use it:</b> ${escapeHtml(tutor.when)}</p></div>`;
+  }
 
   if (problem.examples.length > 0) {
     html += '<div class="examples-section"><h3>Examples</h3>';
@@ -6240,6 +6454,8 @@ function renderApproachAndWhy(slug) {
   if (els.whyBody) {
     if (entry.why) {
       els.whyBody.innerHTML = entry.why.includes('<') ? entry.why : `<p><b class="why-q">Why it works:</b> ${escapeHtml(entry.why)}</p>`;
+    } else if (TUTOR_NOTES[slug]) {
+      els.whyBody.innerHTML = `<p><b class="why-q">Why it works (tutor):</b> ${escapeHtml(TUTOR_NOTES[slug].what)}</p><p>${escapeHtml(TUTOR_NOTES[slug].why)}</p>`;
     } else {
       const stmt = (entry.statement || topic.description || '').replace(/\*\*/g, '');
       const firstParas = stmt.split('\n\n').filter(Boolean).slice(0, 2).join(' ');

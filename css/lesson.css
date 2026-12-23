@@ -1235,6 +1235,11 @@ body {
 .output-preview-note { font-family: var(--font-ui); font-size: 0.72rem; color: var(--text-muted); background: rgba(59,130,246,.10); border: 1px dashed var(--border); border-radius: 6px; padding: 5px 9px; margin-bottom: 8px; }
 .gfg-source { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
 .gfg-source a { color: var(--primary); font-weight: 600; }
+.tutor-box { border-left: 3px solid var(--purple, #a855f7); background: rgba(168,85,247,.08); border-radius: 0 8px 8px 0; padding: 10px 14px; margin-top: 10px; }
+.tutor-head { font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
+.tutor-box p { margin: 0 0 6px; font-size: 0.88rem; line-height: 1.6; color: var(--text); }
+.tutor-box p:last-child { margin-bottom: 0; }
+.tutor-box b { color: var(--primary); }
 
 /* ========================================
    Programming section (Java / Python / C++)
