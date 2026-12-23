@@ -34,27 +34,35 @@ class SinglyLinkedListGenerator {
     const { array, mode } = this.parseInput(input);
     const arr = array || [1, 2, 3, 4, 5];
     
-    // Build list
-    const nodes = arr.map((val, i) => ({ val, next: null, id: i }));
-    for (let i = 0; i < nodes.length - 1; i++) nodes[i].next = nodes[i + 1];
-    const head = nodes[0];
-    
+    // Build a FRESH list per demo (insert/delete mutate theirs)
+    const buildList = () => {
+      const nodes = arr.map((val, i) => ({ val, next: null, id: i }));
+      for (let i = 0; i < nodes.length - 1; i++) nodes[i].next = nodes[i + 1];
+      return nodes[0] || null;
+    };
+
     if (mode === 'insert') {
-      return this.demoInsert(head, arr, steps);
+      return this.demoInsert(buildList(), arr, steps);
     } else if (mode === 'delete') {
-      return this.demoDelete(head, arr, steps);
-    } else {
-      return this.demoTraversal(head, arr, steps);
+      return this.demoDelete(buildList(), arr, steps);
+    } else if (mode === 'traversal') {
+      return this.demoTraversal(buildList(), arr, steps);
     }
+    // Default full lesson demo, in learning order: traverse -> insert -> delete.
+    // (The learn-in-parts ladder slices this sequence by operation.)
+    this.demoTraversal(buildList(), arr, steps);
+    this.demoInsert(buildList(), arr, steps);
+    this.demoDelete(buildList(), arr, steps);
+    return steps;
   }
   
   parseInput(input) {
-    if (Array.isArray(input)) return { array: input, mode: 'traversal' };
-    if (typeof input === 'object') return { 
+    if (Array.isArray(input)) return { array: input, mode: 'all' };
+    if (typeof input === 'object') return {
       array: input.array || [1, 2, 3, 4, 5],
-      mode: input.mode || 'traversal'
+      mode: input.mode || 'all'
     };
-    return { array: [1, 2, 3, 4, 5], mode: 'traversal' };
+    return { array: [1, 2, 3, 4, 5], mode: 'all' };
   }
   
   listToArray(head) {

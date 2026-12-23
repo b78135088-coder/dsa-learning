@@ -7,6 +7,7 @@ import { AnimationPlayer } from './player.js?v=20241223_21';
 import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, isSpeechActive, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_9';
 import { TUTOR_NOTES, SIMPLE_NOTES, COMPLEXITIES } from './topic-data.js?v=20241223_1';
 import { LEETCODE_PRACTICE } from './leetcode-data.js?v=20241223_1';
+import { DSA_CODE_PARTS } from './dsa-parts.js?v=20241223_1';
 
 // Dynamically import syllabus with cache busting
 let syllabusModule = null;
@@ -37,6 +38,7 @@ async function searchTopics(query) { return (await getSyllabus()).searchTopics(q
 let currentTopic = null;
 let player = null;
 let currentLanguage = 'java';
+let currentCodePart = 'final'; // 0..n-1 = learn-in-parts stage (DSA_CODE_PARTS), 'final' = complete topic code
 let allVarNames = []; // every variable used in this topic, shown from step 1 (— until set)
 let voiceOn = (() => { try { return localStorage.getItem('dsa_voice') !== 'off'; } catch { return true; } })(); // 🔊 auto-narration while playing
 
@@ -1188,33 +1190,36 @@ bool exist(vector<vector<char>>& board, string word) {
         ListNode next;
         ListNode(int val) { this.val = val; }
     }
-    public static ListNode reverse(ListNode head) {
-        ListNode prev = null;
-        ListNode curr = head;
-        while (curr != null) {
-            ListNode next = curr.next;
-            curr.next = prev;
-            prev = curr;
-            curr = next;
-        }
-        return prev;
+    // build head -> ... from arr, return head
+    public static ListNode build(int[] arr) {
+        ListNode dummy = new ListNode(0);
+        ListNode tail = dummy;
+        for (int v : arr) { tail.next = new ListNode(v); tail = tail.next; }
+        return dummy.next;
     }
-    public static ListNode findMiddle(ListNode head) {
-        ListNode slow = head, fast = head;
-        while (fast != null && fast.next != null) {
-            slow = slow.next;
-            fast = fast.next.next;
-        }
-        return slow;
+    // follow .next from node to node — the only way to travel a list
+    public static void traverse(ListNode head) {
+        for (ListNode curr = head; curr != null; curr = curr.next)
+            System.out.print(curr.val + " ");
+        System.out.println();
     }
-    public static boolean hasCycle(ListNode head) {
-        ListNode slow = head, fast = head;
-        while (fast != null && fast.next != null) {
-            slow = slow.next;
-            fast = fast.next.next;
-            if (slow == fast) return true;
-        }
-        return false;
+    // insert val at position pos (0-based; pos == length appends at the end)
+    public static ListNode insertAt(ListNode head, int pos, int val) {
+        ListNode node = new ListNode(val);
+        if (pos == 0) { node.next = head; return node; }
+        ListNode prev = head;
+        for (int i = 0; i < pos - 1; i++) prev = prev.next;
+        node.next = prev.next;   // new node points forward FIRST…
+        prev.next = node;        // …then prev points at the new node
+        return head;
+    }
+    // delete the first node holding val
+    public static ListNode deleteValue(ListNode head, int val) {
+        if (head != null && head.val == val) return head.next;
+        ListNode prev = head;
+        while (prev != null && prev.next != null && prev.next.val != val) prev = prev.next;
+        if (prev != null && prev.next != null) prev.next = prev.next.next;
+        return head;
     }
 }`,
     python: `class ListNode:
@@ -1222,66 +1227,81 @@ bool exist(vector<vector<char>>& board, string word) {
         self.val = val
         self.next = next
 
-def reverse_list(head):
-    prev, curr = None, head
+def build(arr):
+    dummy = ListNode(0)
+    tail = dummy
+    for v in arr:
+        tail.next = ListNode(v)
+        tail = tail.next
+    return dummy.next
+
+def traverse(head):
+    curr = head
     while curr:
-        nxt = curr.next
-        curr.next = prev
-        prev = curr
-        curr = nxt
-    return prev
+        print(curr.val, end=" ")
+        curr = curr.next
+    print()
 
-def find_middle(head):
-    slow = fast = head
-    while fast and fast.next:
-        slow = slow.next
-        fast = fast.next.next
-    return slow
+def insert_at(head, pos, val):
+    node = ListNode(val)
+    if pos == 0:
+        node.next = head
+        return node
+    prev = head
+    for _ in range(pos - 1):
+        prev = prev.next
+    node.next = prev.next   # new node points forward FIRST...
+    prev.next = node        # ...then prev points at the new node
+    return head
 
-def has_cycle(head):
-    slow = fast = head
-    while fast and fast.next:
-        slow = slow.next
-        fast = fast.next.next
-        if slow == fast: return True
-    return False`,
+def delete_value(head, val):
+    if head and head.val == val:
+        return head.next
+    prev = head
+    while prev and prev.next and prev.next.val != val:
+        prev = prev.next
+    if prev and prev.next:
+        prev.next = prev.next.next
+    return head`,
     cpp: `struct ListNode {
     int val;
     ListNode* next;
     ListNode(int v) : val(v), next(nullptr) {}
 };
 
-ListNode* reverseList(ListNode* head) {
-    ListNode* prev = nullptr;
-    ListNode* curr = head;
-    while (curr) {
-        ListNode* next = curr->next;
-        curr->next = prev;
-        prev = curr;
-        curr = next;
-    }
-    return prev;
+// build head -> ... from arr, return head
+ListNode* build(const vector<int>& arr) {
+    ListNode* dummy = new ListNode(0);
+    ListNode* tail = dummy;
+    for (int v : arr) { tail->next = new ListNode(v); tail = tail->next; }
+    return dummy->next;
 }
 
-ListNode* findMiddle(ListNode* head) {
-    ListNode* slow = head;
-    ListNode* fast = head;
-    while (fast && fast->next) {
-        slow = slow->next;
-        fast = fast->next->next;
-    }
-    return slow;
+// follow next from node to node — the only way to travel a list
+void traverse(ListNode* head) {
+    for (ListNode* curr = head; curr; curr = curr->next)
+        cout << curr->val << " ";
+    cout << endl;
 }
 
-bool hasCycle(ListNode* head) {
-    ListNode* slow = head;
-    ListNode* fast = head;
-    while (fast && fast->next) {
-        slow = slow->next;
-        fast = fast->next->next;
-        if (slow == fast) return true;
-    }
-    return false;
+// insert val at position pos (0-based; pos == length appends at the end)
+ListNode* insertAt(ListNode* head, int pos, int val) {
+    ListNode* node = new ListNode(val);
+    if (pos == 0) { node->next = head; return node; }
+    ListNode* prev = head;
+    for (int i = 0; i < pos - 1; i++) prev = prev->next;
+    node->next = prev->next;   // new node points forward FIRST...
+    prev->next = node;        // ...then prev points at the new node
+    return head;
+}
+
+// delete the first node holding val
+ListNode* deleteValue(ListNode* head, int val) {
+    if (head && head->val == val) return head->next;
+    ListNode* prev = head;
+    while (prev && prev->next && prev->next->val != val) prev = prev->next;
+    if (prev && prev->next) prev->next = prev->next->next;
+    return head;
 }`,
     javascript: `class ListNode {
     constructor(val = 0, next = null) {
@@ -1290,34 +1310,36 @@ bool hasCycle(ListNode* head) {
     }
 }
 
-function reverseList(head) {
-    let prev = null, curr = head;
-    while (curr) {
-        const next = curr.next;
-        curr.next = prev;
-        prev = curr;
-        curr = next;
-    }
-    return prev;
+function build(arr) {
+    const dummy = new ListNode(0);
+    let tail = dummy;
+    for (const v of arr) { tail.next = new ListNode(v); tail = tail.next; }
+    return dummy.next;
 }
 
-function findMiddle(head) {
-    let slow = head, fast = head;
-    while (fast && fast.next) {
-        slow = slow.next;
-        fast = fast.next.next;
-    }
-    return slow;
+// follow .next from node to node — the only way to travel a list
+function traverse(head) {
+    for (let curr = head; curr; curr = curr.next) console.log(curr.val);
 }
 
-function hasCycle(head) {
-    let slow = head, fast = head;
-    while (fast && fast.next) {
-        slow = slow.next;
-        fast = fast.next.next;
-        if (slow === fast) return true;
-    }
-    return false;
+// insert val at position pos (0-based; pos == length appends at the end)
+function insertAt(head, pos, val) {
+    const node = new ListNode(val);
+    if (pos === 0) { node.next = head; return node; }
+    let prev = head;
+    for (let i = 0; i < pos - 1; i++) prev = prev.next;
+    node.next = prev.next;   // new node points forward FIRST…
+    prev.next = node;        // …then prev points at the new node
+    return head;
+}
+
+// delete the first node holding val
+function deleteValue(head, val) {
+    if (head && head.val === val) return head.next;
+    let prev = head;
+    while (prev && prev.next && prev.next.val !== val) prev = prev.next;
+    if (prev && prev.next) prev.next = prev.next.next;
+    return head;
 }`
   },
   doublyLinkedList: {
@@ -5946,6 +5968,7 @@ async function init() {
     whyBody: $('#whyBody'),
     leetcodeBody: $('#leetcodeBody'),
     codePartIntro: $('#codePartIntro'),
+    codePartBar: $('#codePartBar'),
     leetcodePanel: $('#leetcodePanel'),
     topicSelect: $('#topicSelect'),
     phaseChip: $('#phaseChip'),
@@ -6136,7 +6159,7 @@ function loadProblemContent(slug) {
   });
 }
 
-async function loadAlgorithm(slug) {
+async function loadAlgorithm(slug, keepPart = false) {
   const algorithm = await getOrLoadAlgorithm(slug);
 
   if (algorithm && algorithm.generate) {
@@ -6204,10 +6227,13 @@ async function loadAlgorithm(slug) {
         : (Array.isArray(defaultInput) && Array.isArray(defaultInput[0]) ? defaultInput : [[1, 3], [2, 6], [8, 10], [15, 18]]);
       algorithmInput = { intervals: ivs, mode: slug === 'merge-intervals' ? 'merge' : 'schedule' };
     }
-    // Render code/complexity first so the initial step's line highlight lands on real lines
+    // Render code/complexity first so the initial step's line highlight lands on real lines.
+    // Fresh topic load starts at the simplest part when this topic/language has a ladder;
+    // part switches (keepPart) keep the selected part.
+    if (!keepPart) currentCodePart = getDsaParts(slug, currentLanguage).length ? 0 : 'final';
     updateCodePanel(slug);
     updateComplexityPanel(slug);
-    player.loadSteps(algorithm.generate, algorithmInput);
+    player.loadSteps(generateForPart(algorithm.generate, slug), algorithmInput);
     // Collect every variable name used across all steps (for the Variables panel from step 1)
     allVarNames = [];
     (player.steps || []).forEach((s) => {
@@ -6284,7 +6310,7 @@ async function runAlgorithmWithInput(inputStr) {
     const input = parseInput(inputStr);
     const algorithm = await getOrLoadAlgorithm(currentTopic.slug);
     if (algorithm && algorithm.generate) {
-      player.loadSteps(algorithm.generate, wrapCustomInput(currentTopic.slug, input));
+      player.loadSteps(generateForPart(algorithm.generate, currentTopic.slug), wrapCustomInput(currentTopic.slug, input));
       // Refresh variable-name union for the new run, then re-render step 1
       allVarNames = [];
       (player.steps || []).forEach((s) => {
@@ -6951,15 +6977,62 @@ function dsaKeywordNoteFor(slug, title, timeTxt) {
   return '';
 }
 
+// Learn-in-parts ladders for the few DSA topics whose code stacks ideas
+// (see dsa-parts.js). Selecting a part shows THAT sub-code and traces its
+// steps only — code, steps, visualization, output and voice all follow it.
+function getDsaParts(slug, lang) {
+  const entry = DSA_CODE_PARTS[slug];
+  const list = entry && entry[lang];
+  return Array.isArray(list) ? list : [];
+}
+
+// Tie each learning part to a real LeetCode problem (Easy → Hard across
+// parts), so every small code step leads straight into solving a problem.
+function dsaPracticeLinkFor(slug, partIndex, isFinal) {
+  const probs = (LEETCODE_PRACTICE[slug] && LEETCODE_PRACTICE[slug].problems) || [];
+  if (!probs.length) return '';
+  const p = probs[isFinal ? probs.length - 1 : Math.min(partIndex, probs.length - 1)];
+  const lead = isFinal ? 'Now solve it yourself — start with LeetCode: ' : 'Your turn — try this same idea on LeetCode: ';
+  return '<br><span style="color:var(--text);">' + lead + '<a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700;">#' + p.n + ' ' + escapeHtml(p.t) + ' ↗</a></span>';
+}
+
 function renderCodeIntro(slug) {
   const el = els.codePartIntro;
+  const bar = els.codePartBar;
   if (!el) return;
+  const topicTitle = currentTopic ? currentTopic.title : '';
+  const timeTxt = els.timeComplexity ? els.timeComplexity.textContent : '';
+  const parts = getDsaParts(slug, currentLanguage);
+  const javaParts = getDsaParts(slug, 'java');
+  if (parts.length) {
+    const isFinal = currentCodePart === 'final' || currentCodePart >= parts.length;
+    if (bar) {
+      bar.style.display = 'flex';
+      bar.innerHTML =
+        parts.map((p, i) => '<button type="button" class="btn ' + (!isFinal && i === currentCodePart ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="' + i + '">' + escapeHtml(p.title) + '</button>').join('') +
+        '<button type="button" class="btn ' + (isFinal ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="final">★ Final code</button>';
+    }
+    const kw = dsaKeywordNoteFor(slug, (isFinal ? topicTitle : parts[currentCodePart].title) + ' ' + topicTitle, timeTxt);
+    el.style.display = 'block';
+    el.innerHTML =
+      (kw ? '<span style="display:block;margin-bottom:4px;">🏷️ <b>' + escapeHtml(kw) + '</b></span>' : '') +
+      escapeHtml(isFinal
+        ? 'Final code — everything combined in one place. Press Play to trace it with the voice, then solve the LeetCode Practice problems for this topic.'
+        : parts[currentCodePart].concept) +
+      dsaPracticeLinkFor(slug, currentCodePart, isFinal);
+    return;
+  }
+  if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
+  if (javaParts.length && currentLanguage !== 'java') {
+    el.style.display = 'block';
+    el.innerHTML = '💡 This topic’s learn-in-parts ladder is in the <b>Java</b> tab — switch to Java to build up step by step. Below is the final code in ' + escapeHtml(currentLanguage) + '.' + dsaPracticeLinkFor(slug, 0, false);
+    return;
+  }
   const entry = LEETCODE_PRACTICE[slug];
   const probs = (entry && entry.problems) || [];
   if (!probs.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
   const p = probs[0];
-  const timeTxt = els.timeComplexity ? els.timeComplexity.textContent : '';
-  const kw = dsaKeywordNoteFor(slug, currentTopic ? currentTopic.title : '', timeTxt);
+  const kw = dsaKeywordNoteFor(slug, topicTitle, timeTxt);
   el.style.display = 'block';
   el.innerHTML =
     (kw ? '<span style="display:block;margin-bottom:4px;">🏷️ <b>' + escapeHtml(kw) + '</b></span>' : '') +
@@ -6971,10 +7044,40 @@ function codeKeyForSlug(slug) {
   const camel = slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
   return ALGORITHM_CODE[camel] ? camel : slug;
 }
-function updateCodePanel(slug) {
+// Raw code currently shown for a topic (selected part, else final code).
+function codeTextForTopic(slug) {
+  const parts = getDsaParts(slug, currentLanguage);
+  if (parts.length && currentCodePart !== 'final' && currentCodePart < parts.length) return parts[currentCodePart].code;
   const codeMap = ALGORITHM_CODE[codeKeyForSlug(slug)] || ALGORITHM_CODE.bubbleSort;
-  const code = codeMap[currentLanguage] || codeMap.java;
-  renderCode(code, currentLanguage);
+  return codeMap[currentLanguage] || codeMap.java;
+}
+function updateCodePanel(slug) {
+  renderCode(codeTextForTopic(slug), currentLanguage);
+}
+
+// Keep only the steps belonging to the selected sub-code: slice the raw
+// generator output up to (and including) the part's end-marker step. The
+// generators demo in build-up order, and each step is a full snapshot, so
+// the sliced playback (viz, output, voice, step list) matches the sub-code.
+function sliceStepsForPart(steps, slug) {
+  if (currentCodePart === 'final') return steps;
+  const parts = getDsaParts(slug, currentLanguage);
+  const part = parts[currentCodePart];
+  if (!part || !part.upto || !Array.isArray(steps)) return steps;
+  let re;
+  try { re = new RegExp(part.upto); } catch { return steps; }
+  let lastIdx = -1;
+  steps.forEach((s, i) => { if (re.test(s.message || '')) lastIdx = i; });
+  return lastIdx >= 0 ? steps.slice(0, lastIdx + 1) : steps;
+}
+function generateForPart(generate, slug) {
+  return (input) => sliceStepsForPart(generate(input), slug);
+}
+
+function setCodePart(part) {
+  currentCodePart = part;
+  if (player && player.isPlaying) player.pause();
+  if (currentTopic) loadAlgorithm(currentTopic.slug, true);
 }
 
 // Movable/resizable panels (Tier 1, DSA): Code, Visualization, Output, Algorithm Steps.
@@ -7114,13 +7217,29 @@ function setupEventListeners() {
   els.btnPlayPause?.addEventListener('click', () => { if (player) player.togglePlay(); });
   els.speedSlider?.addEventListener('input', (e) => { if (!player) return; const speed = parseFloat(e.target.value); player.setSpeed(speed); els.speedValue.textContent = `${speed.toFixed(2)}×`; });
   els.progressContainer?.addEventListener('click', (e) => { if (!player) return; const rect = els.progressContainer.getBoundingClientRect(); const percent = (e.clientX - rect.left) / rect.width; const stepIndex = Math.floor(percent * player.steps.length); player.goTo(Math.min(stepIndex, player.steps.length - 1)); });
-  els.languageSelect?.addEventListener('change', (e) => { currentLanguage = e.target.value; updateCodePanel(currentTopic.slug); const st = player?.getState?.()?.step; if (st) highlightCodeLine(codeLinesForStep(st)); });
+  els.codePartBar?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-part]');
+    if (!btn) return;
+    setCodePart(btn.dataset.part === 'final' ? 'final' : parseInt(btn.dataset.part, 10));
+  });
+  els.languageSelect?.addEventListener('change', (e) => {
+    currentLanguage = e.target.value;
+    updateCodePanel(currentTopic.slug);
+    updateComplexityPanel(currentTopic.slug);
+    // Parts exist only in some languages: if this language has no part data,
+    // fall back to the final code and its full steps.
+    if (currentCodePart !== 'final' && !getDsaParts(currentTopic.slug, currentLanguage).length) {
+      currentCodePart = 'final';
+      loadAlgorithm(currentTopic.slug, true);
+      return;
+    }
+    const st = player?.getState?.()?.step; if (st) highlightCodeLine(codeLinesForStep(st));
+  });
   els.clearOutput?.addEventListener('click', () => { if (player && player.steps[player.currentStep]) { player.steps[player.currentStep].output = ''; player.steps[player.currentStep]._accOutput = ''; renderOutput('', [], {}, { forceEmpty: true }); } });
   els.resetView?.addEventListener('click', () => { els.stageCanvas.scrollLeft = 0; });
   els.copyCodeBtn?.addEventListener('click', async () => {
     try {
-      const codeMap = ALGORITHM_CODE[currentTopic?.slug] || ALGORITHM_CODE.bubbleSort;
-      const text = (codeMap && (codeMap[currentLanguage] || codeMap.java)) || els.codeContent?.textContent || '';
+      const text = (currentTopic ? codeTextForTopic(currentTopic.slug) : '') || els.codeContent?.textContent || '';
       await navigator.clipboard.writeText(text);
       const old = els.copyCodeBtn.textContent;
       els.copyCodeBtn.textContent = 'Copied!';
