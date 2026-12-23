@@ -6,7 +6,7 @@
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
 import { AnimationPlayer } from './player.js?v=20241223_21';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_8';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_9';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 import { PROGRAMMING_CODE_PARTS } from './programming-parts.js?v=20241223_1';
@@ -297,6 +297,56 @@ function getCodeParts(slug, lang) {
   return Array.isArray(list) ? list : [];
 }
 
+// One-line keyword meanings shown as a small note at the top corner of the
+// code box (text only — the voice never spends time defining keywords).
+const KEYWORD_NOTES = [
+  [/super/i, 'super(...) = call the parent constructor to set up the inherited part'],
+  [/extends|inheritance/i, 'extends = the child gets everything from the parent for free (is-a)'],
+  [/static/i, 'static = one shared copy for the whole class'],
+  [/constructor|__init__/i, 'constructor = a special method that sets up a new object automatically'],
+  [/\bthis\b|this->|\bself\b/i, 'this / self = this object itself (the field, not the parameter)'],
+  [/private/i, 'private = locked inside the class; outside code uses getter/setter methods'],
+  [/overrid/i, '@Override = my own version of the parent’s method'],
+  [/polymorph/i, 'polymorphism = one parent type, many real behaviours — the real object decides which method runs'],
+  [/abstract/i, 'abstract = a promise with no body that every child must fulfil'],
+  [/interface|implements/i, 'interface = a pure promise-list of methods a class signs up to provide'],
+  [/virtual/i, "virtual = always run the child's version, even through a parent pointer"],
+  [/lambda/i, 'lambda (n -> ...) = a tiny unnamed function written inline'],
+  [/stream/i, 'stream = a pipeline: filter (keep) → change → collect'],
+  [/synchron/i, 'synchronized = only one thread may run this method at a time'],
+  [/finally/i, 'finally = runs always, even when an error was caught'],
+  [/throw/i, 'throw = deliberately raise an error with a message'],
+  [/catch|try/i, 'catch = runs when an error happens, with the reason in e'],
+  [/generic/i, 'generics <T> = a type placeholder the user chooses (Box<Integer>, Box<String>)'],
+  [/iterator/i, 'Iterator = a safe cursor for visiting and removing while looping'],
+  [/recursion|recursive/i, 'recursion = a method calling itself with a smaller input until a base case stops it'],
+  [/casting|cast/i, 'casting (double) x = convert a value to another type'],
+  [/switch/i, 'switch = pick one branch by value'],
+  [/stringbuilder/i, 'StringBuilder = a changeable text builder (String itself cannot change)'],
+  [/heap/i, 'heap = where objects live; references are their addresses'],
+  [/call stack|stack frame/i, 'stack frame = one method call’s local variables, removed on return'],
+  [/start\(\)/i, 'start() begins a new thread; run() is the job that thread executes'],
+  [/file|path/i, 'Path = a file’s address; Files.* does the actual file work'],
+];
+
+function keywordNoteFor(text) {
+  const t = String(text || '');
+  for (const [re, note] of KEYWORD_NOTES) {
+    if (re.test(t)) return note;
+  }
+  return '';
+}
+
+// Tie each learning part to a real LeetCode problem (Easy → Hard across parts),
+// so every small code step leads straight into solving a problem with it.
+function practiceLinkFor(slug, partIndex, isFinal) {
+  const probs = (PROGRAMMING_PRACTICE[slug] && PROGRAMMING_PRACTICE[slug].problems) || [];
+  if (!probs.length) return '';
+  const p = probs[isFinal ? probs.length - 1 : Math.min(partIndex, probs.length - 1)];
+  const lead = isFinal ? 'Now solve it yourself — start with LeetCode: ' : 'Your turn — try this same idea on LeetCode: ';
+  return '<br><span style="color:var(--text);">' + lead + '<a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700;">#' + p.n + ' ' + escapeHtml(p.t) + ' ↗</a></span>';
+}
+
 function renderCode() {
   const entry = entryBySlug(currentSlug);
   const lesson = entry.lesson;
@@ -312,7 +362,7 @@ function renderCode() {
       code = parts[currentCodePart].code;
       introText = parts[currentCodePart].concept;
     } else {
-      introText = 'Final code — everything combined in one place. Press Play to trace it step by step with the voice.';
+      introText = 'Final code — everything combined in one place. Press Play to trace it with the voice, then solve the LeetCode Practice problems for this lesson.';
     }
     if (partBar) {
       partBar.style.display = 'flex';
@@ -320,13 +370,20 @@ function renderCode() {
         parts.map((p, i) => '<button type="button" class="btn ' + (!isFinal && i === currentCodePart ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="' + i + '">' + escapeHtml(p.title) + '</button>').join('') +
         '<button type="button" class="btn ' + (isFinal ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-part="final">★ Final code</button>';
     }
-    if (introEl) { introEl.style.display = introText ? 'block' : 'none'; introEl.textContent = introText; }
+    if (introEl) {
+      const kwNote = keywordNoteFor(isFinal ? lesson.title : parts[currentCodePart].title);
+      introEl.style.display = 'block';
+      introEl.innerHTML =
+        (kwNote ? '<span style="display:block;margin-bottom:4px;">🏷️ <b>' + escapeHtml(kwNote) + '</b></span>' : '') +
+        escapeHtml(introText) +
+        practiceLinkFor(lesson.slug, currentCodePart, isFinal);
+    }
   } else {
     if (partBar) { partBar.style.display = 'none'; partBar.innerHTML = ''; }
     if (introEl) {
       if (javaParts.length && currentLang !== 'java') {
         introEl.style.display = 'block';
-        introEl.innerHTML = '💡 This lesson’s learn-in-parts ladder is in the <b>Java</b> tab (this syllabus starts in Java) — switch to Java to build up step by step. Below is the final code in ' + escapeHtml(currentLang) + '.';
+        introEl.innerHTML = '💡 This lesson’s learn-in-parts ladder is in the <b>Java</b> tab (this syllabus starts in Java) — switch to Java to build up step by step. Below is the final code in ' + escapeHtml(currentLang) + '.' + practiceLinkFor(lesson.slug, 0, false);
       } else {
         introEl.style.display = 'none';
         introEl.textContent = '';

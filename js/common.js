@@ -593,9 +593,9 @@ function narrationForStep(step, prevStep) {
   if (!prevStep) {
     const d0 = step.data;
     if (d0 && Array.isArray(d0.array) && d0.array.length) {
-      push('Let us trace the code. We start with ' + (d0.varName || 'the array') + ' holding [' + d0.array.slice(0, 8).map((v) => spokenValue(v)).join(', ') + (d0.array.length > 8 ? ', and more' : '') + ']', 1);
+      push("Alright, let's trace this together. We start with " + (d0.varName || 'the array') + ' holding [' + d0.array.slice(0, 8).map((v) => spokenValue(v)).join(', ') + (d0.array.length > 8 ? ', and more' : '') + ']', 1);
     } else {
-      push('Let us trace the code step by step.', 1);
+      push("Alright, let's trace this together, step by step.", 1);
     }
   }
 
@@ -603,19 +603,33 @@ function narrationForStep(step, prevStep) {
   // part of the code DOES (action + why below), in simple teacher language,
   // while the highlighted line on screen shows the syntax.
 
-  // 2) Action — the step's own message in teacher words
+  // 2) Action — the step's own message, spoken as a conversation: at a
+  // comparison we ask you to guess first and the message answers; openers
+  // rotate by step so it does not sound like a video reading steps aloud.
   const msgRaw = String(step.message || '').replace(/\s+/g, ' ').trim()
     .replace(/^(line \d+ executed|executing line \d+|step \d+)[:\s-]*/i, '');
   const msgSent = splitSentences(msgRaw);
+  const stepType = String(step.messageType || '').toLowerCase();
+  const stepHl = Array.isArray(step.highlights) ? step.highlights : [];
+  const isCompare = stepType === 'comparison' || stepHl.includes('comparison') || /^compar/i.test(msgRaw);
+  const isSuccess = stepType === 'success' || stepHl.includes('found') || stepHl.includes('complete');
+  if (isCompare) push('Can you guess which one should come first?', 3);
   if (msgSent.length) {
-    msgSent.slice(0, 2).forEach((s) => push(s, false));
+    const sentences = msgSent.slice(0, 2);
+    const lowerFirst = (s) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+    if (isSuccess && !/^nice/i.test(sentences[0])) {
+      sentences[0] = 'Nice — ' + lowerFirst(sentences[0]);
+    } else if (!isCompare) {
+      const openers = ['', 'Okay, ', 'Next, ', 'Here, '];
+      const opener = openers[(Number(step.stepHighlight) || 0) % openers.length];
+      if (opener) sentences[0] = opener + lowerFirst(sentences[0]);
+    }
+    sentences.forEach((s) => push(s, false));
   } else {
-    const type = String(step.messageType || '').toLowerCase();
-    const hl = Array.isArray(step.highlights) ? step.highlights : [];
-    if (type === 'comparison') push('The code compares the highlighted values.', false);
-    else if (type === 'swap' || hl.includes('swap') || hl.includes('swapping')) push('Now the code swaps those values.', false);
-    else if (type === 'success' || hl.includes('found')) push('The code has found what it was looking for.', false);
-    else if (type === 'info') push('Now the code does the next small job.', false);
+    if (isCompare) push("Let's see — the code compares the highlighted values.", false);
+    else if (stepType === 'swap' || stepHl.includes('swap') || stepHl.includes('swapping')) push('See? Now we swap those values.', false);
+    else if (isSuccess) push('Nice — we found what we were looking for.', false);
+    else if (stepType === 'info') push('Okay, now we do the next small job.', false);
   }
 
   // 4) Why — first description sentence only (the panel shows the rest)
@@ -627,7 +641,16 @@ function narrationForStep(step, prevStep) {
       const k = norm(it.s);
       return k && firstKey && (firstKey.startsWith(k.slice(0, 40)) || k.startsWith(firstKey.slice(0, 40)));
     });
-    if (!already && first.length >= 18) push(descSent[0], 3);
+    // Keyword-teaching sentences stay on screen (Step Logic panel, code-part
+    // keyword note) — the voice does not spend time defining keywords.
+    const explainsKeyword = /(means|keyword|syntax|is written|is called|denoted|refers to|stands for)/i.test(first);
+    if (!already && !explainsKeyword && first.length >= 18) {
+      let whyText = descSent[0];
+      if (/^(Swapping|Comparing|Using|Taking|Adding|Checking|Removing|Returning|Finding|Moving|Storing|Keeping|Updating|Overloading)\b/.test(whyText)) {
+        whyText = 'Because ' + whyText.charAt(0).toLowerCase() + whyText.slice(1);
+      }
+      push(whyText, 3);
+    }
   }
 
   // 5) State — variables that changed in this step, in words
@@ -642,10 +665,10 @@ function narrationForStep(step, prevStep) {
     for (const name of changed) {
       if (clauses.length >= 3) break;
       const low = String(name).toLowerCase();
-      if (actionText.includes(low + ' =') || actionText.includes(low + ' becomes')) continue;
+      if (actionText.includes(low + ' =') || actionText.includes(low + ' is ')) continue;
       const shown = spokenValue(vars[name]);
       if (!shown) continue;
-      clauses.push(name + ' becomes ' + shown);
+      clauses.push(name + ' is ' + shown);
     }
     if (clauses.length) push('Now ' + clauses.join(', and '), 2);
   }
@@ -671,7 +694,7 @@ function narrationForStep(step, prevStep) {
     const idxs = Array.isArray(step._accHighlight) ? step._accHighlight : [];
     idxs.slice(0, 2).forEach((i) => {
       const line = accLines[i];
-      if (line) push('It prints: ' + line, false);
+      if (line) push('And it prints: ' + line, false);
     });
   }
 

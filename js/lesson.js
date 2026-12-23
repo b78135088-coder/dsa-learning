@@ -4,7 +4,7 @@
  */
 
 import { AnimationPlayer } from './player.js?v=20241223_21';
-import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, isSpeechActive, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_8';
+import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, isSpeechActive, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_9';
 import { TUTOR_NOTES, SIMPLE_NOTES, COMPLEXITIES } from './topic-data.js?v=20241223_1';
 import { LEETCODE_PRACTICE } from './leetcode-data.js?v=20241223_1';
 
