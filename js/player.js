@@ -23,11 +23,12 @@ class AnimationPlayer extends EventEmitter {
     this.onPause = options.onPause || (() => {});
     this.onComplete = options.onComplete || (() => {});
     this.onReset = options.onReset || (() => {});
-    // Optional: (state) => ms to hold the current step (voice-paced playback).
-    // When supplied, playback waits for the step's narration instead of
-    // advancing on the fixed interval (used by DSA/Programming tutor voice).
-    this.stepDelayFn = options.stepDelayFn || null;
-    this._endHoldStep = -1; // step index whose final narration hold already ran
+    // Optional: (state) => true while the current step's voice narration is
+    // still speaking. While true, playback waits (poll + speech-end resume)
+    // instead of advancing on the fixed interval — used by the DSA/Programming
+    // tutor voice so a step never switches (and never cuts the voice off)
+    // before its explanation has completely finished.
+    this.voiceHoldFn = options.voiceHoldFn || null;
   }
 
   /**
@@ -172,7 +173,6 @@ class AnimationPlayer extends EventEmitter {
     
     // Show first step immediately so code/variables/visualization are present on open
     this.currentStep = this.steps.length > 0 ? 0 : -1;
-    this._endHoldStep = -1;
     this.isPlaying = false;
     this._interacted = false;
     this.emit('stepsLoaded', this.steps);
@@ -309,7 +309,6 @@ class AnimationPlayer extends EventEmitter {
   goTo(stepIndex) {
     const clampedIndex = Math.max(0, Math.min(stepIndex, this.steps.length - 1));
     if (clampedIndex === this.currentStep) return false;
-    this._endHoldStep = -1;
 
     // Any manual stepping (Next/Prev/Play/slider/step-list) switches Output
     // from the full preview to the step-by-step build-up.
@@ -347,7 +346,6 @@ class AnimationPlayer extends EventEmitter {
    */
   reset() {
     this.pause();
-    this._endHoldStep = -1;
     this.currentStep = 0;
     // Back to the untouched state: Output shows the full preview again.
     this._interacted = false;
@@ -408,37 +406,52 @@ class AnimationPlayer extends EventEmitter {
   scheduleNext() {
     if (!this.isPlaying) return;
 
-    // Voice-paced playback: hold the current step until its narration has
-    // been spoken (stepDelayFn supplies the hold), Code Trace scene-style.
-    let voiceHold = 0;
-    if (this.stepDelayFn) {
-      try { voiceHold = Math.max(0, Number(this.stepDelayFn(this.getState())) || 0); } catch { voiceHold = 0; }
-    }
-    const delay = Math.max(this.baseDelay / this.speed, voiceHold);
-
-    if (this.currentStep >= this.steps.length - 1) {
-      if (voiceHold > 0 && this._endHoldStep !== this.currentStep) {
-        // Let the final step's narration finish before completing — onComplete
-        // stops speech in the lesson pages, so completing now would cut it off.
-        this._endHoldStep = this.currentStep;
+    // Voice-paced playback: while the current step's narration is still
+    // speaking, do NOT advance (and never cut the voice off). Re-check
+    // shortly with a safety poll; normally resumeAfterVoice() (called from
+    // the speech-end callback) advances immediately when speech finishes.
+    // With voice OFF (voiceHoldFn returns false) steps use the normal timer.
+    if (this.voiceHoldFn) {
+      let waiting = false;
+      try { waiting = !!this.voiceHoldFn(this.getState()); } catch { waiting = false; }
+      if (waiting) {
         this.playTimer = setTimeout(() => {
           this.playTimer = null;
           if (this.isPlaying) this.scheduleNext();
-        }, delay);
+        }, 200);
         return;
       }
+    }
+
+    if (this.currentStep >= this.steps.length - 1) {
       this.pause();
       this.emit('complete', this.getState());
       this.onComplete(this.getState());
       return;
     }
 
+    const delay = this.baseDelay / this.speed;
     this.playTimer = setTimeout(() => {
+      this.playTimer = null;
       if (this.isPlaying) {
         this.next();
         this.scheduleNext();
       }
     }, delay);
+  }
+
+  /**
+   * Called by lesson pages when the current step's narration has finished
+   * speaking completely. Cancels any pending poll/timer and advances now
+   * (or completes, on the final step). No-op while paused.
+   */
+  resumeAfterVoice() {
+    if (!this.isPlaying) return;
+    if (this.playTimer) {
+      clearTimeout(this.playTimer);
+      this.playTimer = null;
+    }
+    this.scheduleNext();
   }
 
   /**

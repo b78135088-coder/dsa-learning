@@ -5,8 +5,8 @@
  * Code (Java/Python/C++, movable/resizable) / Lesson Steps / Complexity / Why.
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
-import { AnimationPlayer } from './player.js?v=20241223_20';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_7';
+import { AnimationPlayer } from './player.js?v=20241223_21';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_8';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 import { PROGRAMMING_PRACTICE } from './leetcode-data.js?v=20241223_1';
@@ -299,32 +299,37 @@ function renderCode() {
 // ---------------------------------------------------------------------------
 // Step change (mirrors DSA onStepChange)
 // ---------------------------------------------------------------------------
-function currentCodeTextForStep(step) {
-  try {
-    const lines = inferCodeLines(step);
-    if (!lines.length) return '';
-    const elsLines = $$('.code-line', els.codeEditor);
-    return lines.map((n) => (elsLines[n - 1]?.querySelector('.line-code')?.textContent || elsLines[n - 1]?.textContent || '')).filter((t) => t.trim()).join(' ').replace(/\s+/g, ' ').trim();
-  } catch { return ''; }
-}
+let narrationSession = 0;
+let narrationStartedAt = 0;
 
 function narrationTextForState(state) {
   if (!state || !state.step || !player) return '';
   const prev = state.currentStep > 0 ? player.steps[state.currentStep - 1] : null;
-  return narrationForStep(state.step, prev, currentCodeTextForStep(state.step));
+  return narrationForStep(state.step, prev);
 }
 
 function speakStepNarration(state) {
   const text = narrationTextForState(state);
-  if (text) speakText(text, speechRateForSpeed(player ? player.speed : 1));
+  const mySession = ++narrationSession;
+  narrationStartedAt = 0;
+  if (!text) return text;
+  narrationStartedAt = Date.now();
+  const spokenOk = speakText(text, speechRateForSpeed(player ? player.speed : 1), () => {
+    // Speech completely finished for this step — only now may playback advance.
+    if (mySession === narrationSession && player && player.isPlaying) player.resumeAfterVoice();
+  });
+  if (!spokenOk) { narrationStartedAt = 0; narrationSession++; }
   return text;
 }
 
-// Voice-paced playback: hold the step until its tutor narration has spoken.
-function voiceStepDelay(state) {
-  if (!voiceOn || !state || !state.step) return 0;
-  const text = narrationTextForState(state);
-  return text ? estimateSpeechMs(text, speechRateForSpeed(player ? player.speed : 1)) + 400 : 0;
+// True while the current step's narration is still speaking (including the
+// short startup grace before the browser flags speaking=true). The player
+// holds the step while this is true, so a step only switches after the
+// voice has completely finished explaining it.
+function narrationActiveForState(state) {
+  if (!voiceOn || !state || !state.step || !narrationStartedAt) return false;
+  if (Date.now() - narrationStartedAt < 500) return true;
+  return isSpeechActive();
 }
 
 function onStepChange(state) {
@@ -441,7 +446,7 @@ function renderLesson(slug) {
   player = new AnimationPlayer({
     compressLimit: 24,
     onStepChange,
-    stepDelayFn: (state) => voiceStepDelay(state),
+    voiceHoldFn: (state) => narrationActiveForState(state),
     onPlay: () => updatePlayPauseButton(true),
     onPause: () => updatePlayPauseButton(false),
     onComplete: () => updatePlayPauseButton(false),
@@ -473,7 +478,7 @@ function renderLesson(slug) {
 function updateVoiceToggleLabel() {
   if (!els.voiceToggleBtn) return;
   els.voiceToggleBtn.textContent = voiceOn ? '🔊 Voice ON' : '🔇 Voice OFF';
-  els.voiceToggleBtn.title = voiceOn ? 'Voice explanation while playing is ON — click to mute (soft female voice)' : 'Voice is OFF — click to turn narration on';
+  els.voiceToggleBtn.title = voiceOn ? 'Voice explanation while playing is ON — click to mute (tutor explains each step slowly; steps wait for the voice)' : 'Voice is OFF — click to turn narration on';
 }
 
 function updatePlayPauseButton(playing) {
@@ -613,6 +618,7 @@ function init() {
       stopSpeaking();
     } else if (player && player.isPlaying) {
       speakStepNarration(player.getState());
+      player.resumeAfterVoice();
     }
   });
 

@@ -457,7 +457,7 @@ try {
   }
 } catch {}
 
-function speakText(text, rateOverride) {
+function speakText(text, rateOverride, onDone) {
   try {
     if (!('speechSynthesis' in window)) return false;
     if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -469,17 +469,32 @@ function speakText(text, rateOverride) {
     const voice = pickFemaleVoice();
     // Queue sentence by sentence: one idea per utterance, natural pauses
     // between sentences, and short chunks avoid the long-utterance cutoff.
-    const chunks = clean.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [clean];
-    chunks.forEach((chunk) => {
-      const t = chunk.trim();
-      if (!t) return;
+    const chunks = (clean.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [clean]).map((c) => c.trim()).filter(Boolean);
+    if (!chunks.length) return false;
+    // onDone fires when the LAST chunk finishes (or errors) — callers use it
+    // to advance playback only after the explanation has completely ended.
+    let doneFired = false;
+    const finish = () => {
+      if (doneFired) return;
+      doneFired = true;
+      try { if (onDone) onDone(); } catch {}
+    };
+    chunks.forEach((t, idx) => {
       const u = new SpeechSynthesisUtterance(t);
       u.rate = rate;
       u.pitch = 1.1; // gentle lift (soft female system voice)
       if (voice) { u.voice = voice; u.lang = voice.lang; }
+      if (idx === chunks.length - 1) { u.onend = finish; u.onerror = finish; }
       window.speechSynthesis.speak(u);
     });
     return true;
+  } catch { return false; }
+}
+
+function isSpeechActive() {
+  try {
+    const s = window.speechSynthesis;
+    return !!(s && (s.speaking || s.pending));
   } catch { return false; }
 }
 
@@ -499,11 +514,11 @@ function estimateSpeechMs(text, rate) {
   return Math.round(words * (60000 / (150 * r)) + sentences * 180);
 }
 
-// Tutor narration for one step, Code Trace style: the voice states the ACTION
-// (executing code line -> what the code does -> what changed -> new output),
-// while the on-screen Step Logic panel states the WHY (first description
-// sentence is included here only as the short reason). One idea per sentence,
-// operators spoken in words, no "watch the boxes" filler, no whole-array dumps.
+// Tutor narration for one step, Code Trace style: the voice explains in simple
+// teacher language what this part of the code DOES and WHY (action -> reason ->
+// what changed -> new output). It never reads the code line aloud — the syntax
+// is on screen in the highlighted line. One idea per sentence, operators spoken
+// in words, no "watch the boxes" filler, no whole-array dumps.
 function spokenClean(text) {
   return String(text || '')
     .replace(/\*\*/g, '')
@@ -555,7 +570,7 @@ function spokenValue(v) {
   return '';
 }
 
-function narrationForStep(step, prevStep, codeText) {
+function narrationForStep(step, prevStep) {
   if (!step) return '';
   const items = []; // {s, pri} — pri: 4=core (code/action/output), 3=why, 2=state, 1=intro/data filler; lowest pri trims first
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -574,10 +589,6 @@ function narrationForStep(step, prevStep, codeText) {
     items.push({ s, pri: p });
   };
 
-  const ct = String(codeText || '').replace(/\s+/g, ' ').trim();
-  if (ct) step._spokenCode = ct;
-  const prevCode = prevStep && prevStep._spokenCode ? prevStep._spokenCode : '';
-
   // 1) Opening beat (first step only)
   if (!prevStep) {
     const d0 = step.data;
@@ -588,14 +599,11 @@ function narrationForStep(step, prevStep, codeText) {
     }
   }
 
-  // 2) Executing code line — only when the highlight moved to a new line
-  const codeMeaningful = ct.replace(/[;{}()[\]]/g, '').trim().length >= 3;
-  if (codeMeaningful && ct !== prevCode) {
-    const codeSpoken = spokenClean(ct.replace(/[;{}]+\s*$/, ''));
-    if (codeSpoken) push('Now the code runs: ' + codeSpoken, false);
-  }
+  // Note: we never read the code line aloud — the voice explains what this
+  // part of the code DOES (action + why below), in simple teacher language,
+  // while the highlighted line on screen shows the syntax.
 
-  // 3) Action — the step's own message in teacher words
+  // 2) Action — the step's own message in teacher words
   const msgRaw = String(step.message || '').replace(/\s+/g, ' ').trim()
     .replace(/^(line \d+ executed|executing line \d+|step \d+)[:\s-]*/i, '');
   const msgSent = splitSentences(msgRaw);
@@ -607,7 +615,7 @@ function narrationForStep(step, prevStep, codeText) {
     if (type === 'comparison') push('The code compares the highlighted values.', false);
     else if (type === 'swap' || hl.includes('swap') || hl.includes('swapping')) push('Now the code swaps those values.', false);
     else if (type === 'success' || hl.includes('found')) push('The code has found what it was looking for.', false);
-    else if (codeMeaningful) push('Now the code runs this line.', false);
+    else if (type === 'info') push('Now the code does the next small job.', false);
   }
 
   // 4) Why — first description sentence only (the panel shows the rest)
@@ -721,11 +729,11 @@ window.DSA.utils = {
   debounce, throttle,
   highlightCode, escapeHtml,
   makePanelMovable,
-  toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls,
+  toggleTheme, speakText, stopSpeaking, isSpeechActive, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls,
   EventEmitter
 };
 
 export { $, $$, createElement, html, getUrlParam, setUrlParam, storage,
   formatNumber, formatArray, formatValue, formatTime,
   getPointerColor, getPointerLabel, animate, stagger,
-  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls, EventEmitter };
+  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, isSpeechActive, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls, EventEmitter };
