@@ -1186,9 +1186,12 @@ body {
   align-items: start;
 }
 .ref-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ref-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ref-rail .code-panel { position: sticky; top: 12px; z-index: 5; }
-@media (max-width: 900px) { .ref-content { grid-template-columns: 1fr; } .ref-rail .code-panel { position: static; } }
+.ref-rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; align-self: stretch; }
+/* Sticky rail group: code box + Complexity stay pinned in the upper-right
+   while the main column scrolls. The rail must stretch to the full row
+   height (align-self above) or the sticky group has nowhere to travel. */
+.ref-rail .rail-sticky { position: sticky; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 900px) { .ref-content { grid-template-columns: 1fr; } .ref-rail .rail-sticky { position: static; } }
 .stage-canvas { min-height: 240px; }
 .stage-placeholder { min-height: 160px; }
 .approach-panel { background: linear-gradient(135deg, #1e1b4b, #172554); border-color: #3730a3; }
@@ -1223,12 +1226,13 @@ body {
 /* Compact no-scroll dashboard (desktop) */
 /* Natural page flow (like the reference site) — no forced one-screen fit, no overlap */
 .ref-content { flex: 1; }
-.ref-rail .code-panel { position: sticky; top: 12px; }
+.ref-rail .rail-sticky { position: sticky; top: 12px; }
 .code-body-scroll { max-height: 520px; overflow-y: auto; }
 .code-editor { max-height: none; }
 .steps-panel-compact .panel-body { max-height: 280px; overflow-y: auto; }
-/* Steps/Complexity/Why/LeetCode panels now live in the wide main column:
-   spread their lists across the available width instead of one narrow stack. */
+/* Steps/Why/LeetCode panels now live in the wide main column (spread across
+   the available width); Complexity sits under the code box in the sticky
+   rail, where it stays visible while steps play. */
 .ref-main .steps-panel-compact .panel-body { max-height: 460px; }
 .ref-main .steps-panel-compact .steps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
 .ref-main .lc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
@@ -1308,7 +1312,7 @@ body {
   #messagePanel .panel-header button, .prog-sidebar { display: none !important; }
   .ref-content { display: block !important; }
   .ref-layout .ref-rail { display: block !important; }
-  .code-panel, .ref-rail .code-panel { position: static !important; }
+  .code-panel, .ref-rail .code-panel, .ref-rail .rail-sticky { position: static !important; }
   .panel { break-inside: avoid; box-shadow: none !important; }
   .code-editor { max-height: none !important; }
   .code-body-scroll { max-height: none !important; overflow: visible !important; }

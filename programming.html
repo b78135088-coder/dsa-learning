@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lesson.css?v=20241223_18">
+  <link rel="stylesheet" href="css/lesson.css?v=20241223_19">
 </head>
 <body>
   <div class="lesson-container ref-layout">
@@ -143,20 +143,6 @@
           <div class="panel-body steps-list" id="stepsBody" style="padding:8px 10px;"></div>
         </section>
 
-        <section class="panel" id="complexityPanel">
-          <div class="panel-body complexity-grid" id="complexityBody" style="padding:10px 14px;">
-            <div class="complexity-card">
-              <div class="complexity-label">Time</div>
-              <div class="complexity-value" id="timeComplexity">—</div>
-            </div>
-            <div class="complexity-card">
-              <div class="complexity-label">Space</div>
-              <div class="complexity-value space" id="spaceComplexity">—</div>
-            </div>
-            <div id="complexityExplain" style="grid-column: span 2; font-size: 0.82rem; color: var(--text-muted); line-height: 1.55;"></div>
-          </div>
-        </section>
-
         <section class="panel why-panel-compact" id="whyPanel">
           <div class="panel-header" style="padding:8px 14px;"><span>Why It Works</span></div>
           <div class="panel-body why-body" id="whyBody" style="padding:10px 14px;"></div>
@@ -180,6 +166,7 @@
       </main>
 
       <aside class="ref-rail">
+       <div class="rail-sticky">
         <section class="panel code-panel" id="codePanel">
           <div id="codeResizeGrip" title="Drag to resize"></div>
           <div class="panel-header" style="padding:8px 14px;">
@@ -202,6 +189,20 @@
           </div>
         </section>
 
+        <section class="panel" id="complexityPanel">
+          <div class="panel-body complexity-grid" id="complexityBody" style="padding:10px 14px;">
+            <div class="complexity-card">
+              <div class="complexity-label">Time</div>
+              <div class="complexity-value" id="timeComplexity">—</div>
+            </div>
+            <div class="complexity-card">
+              <div class="complexity-label">Space</div>
+              <div class="complexity-value space" id="spaceComplexity">—</div>
+            </div>
+            <div id="complexityExplain" style="grid-column: span 2; font-size: 0.82rem; color: var(--text-muted); line-height: 1.55;"></div>
+          </div>
+        </section>
+       </div>
       </aside>
     </div>
 
