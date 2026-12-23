@@ -1230,8 +1230,10 @@ body {
 .code-body-scroll { max-height: 520px; overflow-y: auto; }
 .code-editor { max-height: none; }
 .steps-panel-compact .panel-body { max-height: 280px; overflow-y: auto; }
-/* Steps/Complexity/Why/LeetCode panels live in the wide main column and
-   scroll normally; only the code box is sticky (in the rail group). */
+/* Complexity/Why/LeetCode panels live in the wide main column and scroll
+   normally. The sticky rail group holds the code box with the Steps box
+   directly below it (its list scrolls inside the rail). */
+.ref-rail .rail-steps-body { max-height: min(340px, 42vh); overflow-y: auto; }
 .ref-main .steps-panel-compact .panel-body { max-height: 460px; }
 .ref-main .steps-panel-compact .steps-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
 .ref-main .lc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
