@@ -5946,6 +5946,7 @@ async function init() {
     whyBody: $('#whyBody'),
     leetcodeBody: $('#leetcodeBody'),
     leetcodePanel: $('#leetcodePanel'),
+    topicSelect: $('#topicSelect'),
     phaseChip: $('#phaseChip'),
     playLabel: $('#playLabel'),
     copyCodeBtn: $('#copyCodeBtn'),
@@ -5960,6 +5961,22 @@ async function init() {
   };
   
   updateVoiceToggleLabel();
+  // Topic shortcut dropdown (same as in Programming): grouped by unit,
+  // left of the Theme button — picking a topic opens that lesson.
+  try {
+    const units = (await getSyllabus()).getAllUnits();
+    if (els.topicSelect && units) {
+      els.topicSelect.innerHTML = units.map((unit) =>
+        '<optgroup label="' + escapeHtml(unit.id + '. ' + unit.title) + '">' +
+        unit.topics.map((t) => '<option value="' + escapeHtml(t.slug) + '">' + escapeHtml(t.title) + '</option>').join('') +
+        '</optgroup>'
+      ).join('');
+      els.topicSelect.addEventListener('change', (e) => {
+        const s = e.target.value;
+        if (s && (!currentTopic || s !== currentTopic.slug)) window.location.href = 'lesson.html?topic=' + encodeURIComponent(s);
+      });
+    }
+  } catch {}
   const topicSlug = getUrlParam('topic') || 'bubble-sort';
   await loadTopic(topicSlug);
   setupEventListeners();
@@ -5988,6 +6005,7 @@ async function loadTopic(slug) {
   const priority = topic.priority || 'UNKNOWN';
   els.priorityBadge.textContent = priority;
   els.priorityBadge.className = `priority-badge priority-${priority.toLowerCase()}`;
+  if (els.topicSelect) els.topicSelect.value = topic.slug;
   document.title = `${topic.title} - DSA Learning`;
 
   loadProblemContent(topic.slug);
