@@ -10,6 +10,7 @@ import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, sp
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 import { PROGRAMMING_CODE_PARTS } from './programming-parts.js?v=20241223_1';
+import { PROGRAMMING_PART_STEPS } from './programming-part-steps.js?v=20241223_1';
 import { PROGRAMMING_PRACTICE } from './leetcode-data.js?v=20241223_1';
 
 let els = {};
@@ -53,7 +54,36 @@ function formatValue(val) {
 // ---------------------------------------------------------------------------
 // Steps for the player
 // ---------------------------------------------------------------------------
+function convertRawSteps(list) {
+  let prev = {};
+  return list.map((s) => {
+    // Part steps use compact tuples [msg, why, outputSoFar, vars?, data?];
+    // final-code steps use objects {vars, data, msg, why, out}.
+    const raw = Array.isArray(s)
+      ? { msg: s[0], why: s[1], out: s[2], vars: s[3] || {}, data: s[4] || null }
+      : s;
+    const vars = raw.vars || {};
+    const changed = Object.keys(vars).filter((k) => JSON.stringify(vars[k]) !== JSON.stringify(prev[k]));
+    prev = vars;
+    return {
+      variables: vars,
+      varHighlight: changed,
+      data: raw.data || null,
+      message: raw.msg || '',
+      description: raw.why || '',
+      messageType: 'info',
+      output: raw.out || '',
+      codeHighlight: [],
+    };
+  });
+}
+
 function stepsForLesson(lesson) {
+  // A selected learn-in-part traces THAT part's own steps/output/voice.
+  if (currentCodePart !== 'final') {
+    const partList = PROGRAMMING_PART_STEPS[lesson.slug] && PROGRAMMING_PART_STEPS[lesson.slug][currentCodePart];
+    if (partList && partList.length) return convertRawSteps(partList);
+  }
   const raw = PROGRAMMING_STEPS[lesson.slug];
   let list = null;
   if (raw && raw.length) {
@@ -68,22 +98,18 @@ function stepsForLesson(lesson) {
       out: '',
     }));
   }
-  let prev = {};
-  return list.map((s) => {
-    const vars = s.vars || {};
-    const changed = Object.keys(vars).filter((k) => JSON.stringify(vars[k]) !== JSON.stringify(prev[k]));
-    prev = vars;
-    return {
-      variables: vars,
-      varHighlight: changed,
-      data: s.data || null,
-      message: s.msg || '',
-      description: s.why || '',
-      messageType: 'info',
-      output: s.out || '',
-      codeHighlight: [],
-    };
+  return convertRawSteps(list);
+}
+
+function rebuildPlayerSteps() {
+  if (!player) return;
+  const entry = entryBySlug(currentSlug);
+  const steps = stepsForLesson(entry.lesson);
+  allVarNames = [];
+  steps.forEach((s) => {
+    Object.keys(s.variables || {}).forEach((k) => { if (!allVarNames.includes(k)) allVarNames.push(k); });
   });
+  player.loadSteps(steps);
 }
 
 // ---------------------------------------------------------------------------
@@ -398,6 +424,8 @@ function setCodePart(part) {
   currentCodePart = part;
   if (player && player.isPlaying) player.pause();
   renderCode();
+  // Steps, visualization, output and voice now follow the selected sub-code.
+  rebuildPlayerSteps();
 }
 
 // ---------------------------------------------------------------------------
@@ -553,11 +581,7 @@ function renderLesson(slug) {
     compressLimit: 24,
     onStepChange,
     voiceHoldFn: (state) => narrationActiveForState(state),
-    onPlay: () => {
-      // Play always traces the final combined code (parts are for reading first).
-      if (currentCodePart !== 'final') { currentCodePart = 'final'; renderCode(); }
-      updatePlayPauseButton(true);
-    },
+    onPlay: () => updatePlayPauseButton(true),
     onPause: () => updatePlayPauseButton(false),
     onComplete: () => updatePlayPauseButton(false),
     onReset: () => updatePlayPauseButton(false),
@@ -702,6 +726,13 @@ function init() {
   els.languageSelect?.addEventListener('change', (e) => {
     currentLang = e.target.value;
     renderCode();
+    // Parts exist only in some languages: if this language has no part data,
+    // fall back to the final code and its steps.
+    if (currentCodePart !== 'final' && !getCodeParts(currentSlug, currentLang).length) {
+      currentCodePart = 'final';
+      renderCode();
+      rebuildPlayerSteps();
+    }
     const st = player && player.getState ? player.getState().step : null;
     if (st) highlightCodeLine(inferCodeLines(st));
   });
