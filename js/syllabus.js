@@ -1,45 +1,67 @@
 /**
  * DSA Learning Website - Syllabus Data
- * Topic order follows the GeeksforGeeks DSA Tutorial course sequence
- * (https://www.geeksforgeeks.org/dsa/dsa-tutorial-learn-data-structures-and-algorithms/)
+ * Topics are arranged in tutor prerequisite (learning) order: foundations first,
+ * then each concept before the topics that depend on it. Lesson content is
+ * aligned to GeeksforGeeks articles (prime source) — see GFG_SOURCE in lesson.js.
  */
 
 const SYLLABUS = {
   units: [
     {
       id: 1,
-      title: 'Fundamentals',
-      slug: 'fundamentals',
+      title: 'Foundations',
+      slug: 'foundations',
       priority: 'HIGH',
       topics: [
         { slug: 'big-o-basics', title: 'Big O Notation Basics', description: 'Understanding time and space complexity', algorithm: 'bigOBasics' },
+        { slug: 'array-traversal', title: 'Array Traversal Patterns', description: 'Basic loops and iterations', algorithm: 'arrayTraversal' },
         { slug: 'amortized-analysis', title: 'Amortized Analysis', description: 'Dynamic arrays and average case analysis', algorithm: 'amortizedAnalysis' },
+        { slug: 'recursion-basics', title: 'Recursion Fundamentals', description: 'Base cases, call stack, stack frames', algorithm: 'recursionBasics' },
       ]
     },
     {
       id: 2,
-      title: 'Maths & Recursion',
-      slug: 'maths-recursion',
-      priority: 'HIGH',
+      title: 'Number Tools',
+      slug: 'number-tools',
+      priority: 'MEDIUM',
       topics: [
-        { slug: 'recursion-basics', title: 'Recursion Fundamentals', description: 'Base cases, call stack, stack frames', algorithm: 'recursionBasics' },
         { slug: 'gcd-euclid', title: 'GCD - Euclid\'s Algorithm', description: 'Greatest Common Divisor with visualization', algorithm: 'gcdEuclid' },
+        { slug: 'bit-operations', title: 'Bit Manipulation', description: 'Bitwise tricks and techniques', algorithm: 'bitOperations' },
+        { slug: 'sieve-eratosthenes', title: 'Sieve of Eratosthenes', description: 'Finding all primes up to n', algorithm: 'sieveEratosthenes' },
+        { slug: 'modular-arithmetic', title: 'Modular Arithmetic', description: 'Modular exponentiation and properties', algorithm: 'modularArithmetic' },
       ]
     },
     {
       id: 3,
-      title: 'Array & String',
-      slug: 'array-string',
+      title: 'Array Patterns',
+      slug: 'array-patterns',
       priority: 'HIGH',
       topics: [
-        { slug: 'array-traversal', title: 'Array Traversal Patterns', description: 'Basic loops and iterations', algorithm: 'arrayTraversal' },
+        { slug: 'prefix-sums', title: 'Prefix Sums', description: 'Range sum queries in O(1)', algorithm: 'prefixSums' },
+        { slug: 'two-pointers', title: 'Two Pointers Technique', description: 'Opposite and same direction pointers', algorithm: 'twoPointers' },
+        { slug: 'move-zeroes', title: 'Move Zeroes', description: 'Two pointers in-place', algorithm: 'moveZeroes' },
         { slug: 'kadane', title: 'Kadane\'s Algorithm', description: 'Maximum subarray sum', algorithm: 'kadane' },
+        { slug: 'sliding-window', title: 'Sliding Window', description: 'Fixed and variable window sizes', algorithm: 'slidingWindow' },
         { slug: 'matrix-traversal', title: 'Matrix Traversal', description: 'Row-major, column-major, spiral, diagonal', algorithm: 'matrixTraversal' },
       ]
     },
     {
       id: 4,
-      title: 'Searching',
+      title: 'Hashing',
+      slug: 'hashing',
+      priority: 'HIGH',
+      topics: [
+        { slug: 'hash-map-basics', title: 'Hash Map Fundamentals', description: 'Insert, lookup, collision handling', algorithm: 'hashMapBasics' },
+        { slug: 'frequency-count', title: 'Frequency Counting', description: 'Hash maps and counting sort', algorithm: 'frequencyCount' },
+        { slug: 'frequency-table', title: 'Frequency Tables', description: 'Counting with hash maps', algorithm: 'frequencyTable' },
+        { slug: 'two-sum', title: 'Two Sum', description: 'Hash map O(n) solution', algorithm: 'twoSum' },
+        { slug: 'longest-consecutive', title: 'Longest Consecutive Sequence', description: 'O(n) with hash set', algorithm: 'longestConsecutive' },
+        { slug: 'group-anagrams', title: 'Group Anagrams', description: 'Sorting keys or character counts', algorithm: 'groupAnagrams' },
+      ]
+    },
+    {
+      id: 5,
+      title: 'Searching Sorted Arrays',
       slug: 'searching',
       priority: 'HIGH',
       topics: [
@@ -52,91 +74,37 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 5,
-      title: 'Sorting',
+      id: 6,
+      title: 'Sorting & Intervals',
       slug: 'sorting',
       priority: 'HIGH',
       topics: [
         { slug: 'bubble-sort', title: 'Bubble Sort', description: 'Simple comparison-based sorting with visualization', algorithm: 'bubbleSort' },
         { slug: 'insertion-sort', title: 'Insertion Sort', description: 'Simple comparison sort', algorithm: 'insertionSort' },
+        { slug: 'merge-sort', title: 'Merge Sort', description: 'Divide and conquer, stable O(n log n)', algorithm: 'mergeSort' },
+        { slug: 'quick-sort', title: 'Quick Sort', description: 'Partition-based, in-place', algorithm: 'quickSort' },
         { slug: 'merge-intervals', title: 'Merge Intervals', description: 'Sort and merge overlapping', algorithm: 'mergeIntervals' },
         { slug: 'meeting-rooms', title: 'Meeting Rooms I & II', description: 'Min rooms / can attend all', algorithm: 'meetingRooms' },
-        { slug: 'move-zeroes', title: 'Move Zeroes', description: 'Two pointers in-place', algorithm: 'moveZeroes' },
-        { slug: 'quick-sort', title: 'Quick Sort', description: 'Partition-based, in-place', algorithm: 'quickSort' },
-        { slug: 'merge-sort', title: 'Merge Sort', description: 'Divide and conquer, stable O(n log n)', algorithm: 'mergeSort' },
-      ]
-    },
-    {
-      id: 6,
-      title: 'Bit Manipulation',
-      slug: 'bit-manipulation',
-      priority: 'HIGH',
-      topics: [
-        { slug: 'bit-operations', title: 'Bit Manipulation', description: 'Bitwise tricks and techniques', algorithm: 'bitOperations' },
       ]
     },
     {
       id: 7,
-      title: 'Hashing',
-      slug: 'hashing',
-      priority: 'HIGH',
-      topics: [
-        { slug: 'hash-map-basics', title: 'Hash Map Fundamentals', description: 'Insert, lookup, collision handling', algorithm: 'hashMapBasics' },
-        { slug: 'frequency-count', title: 'Frequency Counting', description: 'Hash maps and counting sort', algorithm: 'frequencyCount' },
-        { slug: 'frequency-table', title: 'Frequency Tables', description: 'Counting with hash maps', algorithm: 'frequencyTable' },
-        { slug: 'two-sum', title: 'Two Sum', description: 'Hash map O(n) solution', algorithm: 'twoSum' },
-        { slug: 'group-anagrams', title: 'Group Anagrams', description: 'Sorting keys or character counts', algorithm: 'groupAnagrams' },
-        { slug: 'longest-consecutive', title: 'Longest Consecutive Sequence', description: 'O(n) with hash set', algorithm: 'longestConsecutive' },
-      ]
-    },
-    {
-      id: 8,
-      title: 'Two-Pointer',
-      slug: 'two-pointer',
-      priority: 'HIGH',
-      topics: [
-        { slug: 'two-pointers', title: 'Two Pointers Technique', description: 'Opposite and same direction pointers', algorithm: 'twoPointers' },
-      ]
-    },
-    {
-      id: 9,
-      title: 'Sliding Window',
-      slug: 'sliding-window',
-      priority: 'HIGH',
-      topics: [
-        { slug: 'sliding-window', title: 'Sliding Window', description: 'Fixed and variable window sizes', algorithm: 'slidingWindow' },
-        { slug: 'longest-substring', title: 'Longest Substring Without Repeats', description: 'Sliding window with hash set', algorithm: 'longestSubstring' },
-      ]
-    },
-    {
-      id: 10,
-      title: 'Prefix Sum',
-      slug: 'prefix-sum',
-      priority: 'HIGH',
-      topics: [
-        { slug: 'prefix-sums', title: 'Prefix Sums', description: 'Range sum queries in O(1)', algorithm: 'prefixSums' },
-        { slug: 'subarray-sum-k', title: 'Subarray Sum Equals K', description: 'Prefix sums with hash map', algorithm: 'subarraySumK' },
-        { slug: 'prefix-sum-map', title: 'Prefix Sums with Hash Map', description: 'Subarray sum problems', algorithm: 'prefixSumMap' },
-      ]
-    },
-    {
-      id: 11,
       title: 'Backtracking',
       slug: 'backtracking',
-      priority: 'HIGH',
+      priority: 'MEDIUM',
       topics: [
+        { slug: 'backtracking-basics', title: 'Backtracking Template', description: 'Choose, explore, un-choose', algorithm: 'backtrackingBasics' },
         { slug: 'subsets', title: 'Generate All Subsets', description: 'Bitmask and recursive approaches', algorithm: 'subsets' },
         { slug: 'permutations', title: 'Generate Permutations', description: 'Backtracking with swapping', algorithm: 'permutations' },
         { slug: 'combinations', title: 'Generate Combinations', description: 'Choose k from n', algorithm: 'combinations' },
-        { slug: 'backtracking-basics', title: 'Backtracking Template', description: 'Choose, explore, un-choose', algorithm: 'backtrackingBasics' },
         { slug: 'combination-sum', title: 'Combination Sum', description: 'Target sum with candidates', algorithm: 'combinationSum' },
         { slug: 'word-search', title: 'Word Search (LeetCode 79)', description: 'DFS on 2D grid with backtracking', algorithm: 'wordSearch' },
       ]
     },
     {
-      id: 12,
-      title: 'Linked List',
-      slug: 'linked-list',
+      id: 8,
+      title: 'Linked Lists',
+      slug: 'linked-lists',
       priority: 'HIGH',
       topics: [
         { slug: 'singly-linked-list', title: 'Singly Linked List', description: 'Node structure, insertion, deletion', algorithm: 'singlyLinkedList' },
@@ -148,40 +116,35 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 13,
-      title: 'Stack',
-      slug: 'stack',
+      id: 9,
+      title: 'Combined Patterns',
+      slug: 'combined-patterns',
+      priority: 'MEDIUM',
+      topics: [
+        { slug: 'longest-substring', title: 'Longest Substring Without Repeats', description: 'Sliding window with hash set', algorithm: 'longestSubstring' },
+        { slug: 'subarray-sum-k', title: 'Subarray Sum Equals K', description: 'Prefix sums with hash map', algorithm: 'subarraySumK' },
+        { slug: 'prefix-sum-map', title: 'Prefix Sums with Hash Map', description: 'Subarray sum problems', algorithm: 'prefixSumMap' },
+      ]
+    },
+    {
+      id: 10,
+      title: 'Stacks & Queues',
+      slug: 'stacks-queues',
       priority: 'HIGH',
       topics: [
         { slug: 'stack-operations', title: 'Stack Operations', description: 'Push, pop, peek, size', algorithm: 'stackOperations', defaultInput: 'push 1, push 2, push 3, pop, peek' },
         { slug: 'balanced-parentheses', title: 'Balanced Parentheses', description: 'Stack-based validation', algorithm: 'balancedParentheses', defaultInput: '({[]})' },
         { slug: 'monotonic-stack', title: 'Monotonic Stack', description: 'Next greater/smaller element', algorithm: 'monotonicStack', defaultInput: '[2, 1, 4, 3]' },
         { slug: 'next-greater-element', title: 'Next Greater Element', description: 'Circular array variant', algorithm: 'nextGreaterElement', defaultInput: { array: [4, 5, 2, 25], mode: 'nextGreater' } },
-      ]
-    },
-    {
-      id: 14,
-      title: 'Queue',
-      slug: 'queue',
-      priority: 'HIGH',
-      topics: [
         { slug: 'queue-operations', title: 'Queue Operations', description: 'Enqueue, dequeue, front', algorithm: 'queueOperations', defaultInput: 'enqueue 1, enqueue 2, enqueue 3, dequeue, front' },
-      ]
-    },
-    {
-      id: 15,
-      title: 'Deque',
-      slug: 'deque',
-      priority: 'HIGH',
-      topics: [
         { slug: 'deque-operations', title: 'Deque Operations', description: 'Double-ended queue', algorithm: 'dequeOperations', defaultInput: 'addFirst 1, addLast 2, addFirst 3, removeFirst, removeLast' },
         { slug: 'sliding-window-max', title: 'Sliding Window Maximum', description: 'Deque optimization', algorithm: 'slidingWindowMax', defaultInput: { array: [1, 3, -1, -3, 5, 3, 6, 7], k: 3 } },
       ]
     },
     {
-      id: 16,
-      title: 'Binary Tree',
-      slug: 'binary-tree',
+      id: 11,
+      title: 'Binary Trees',
+      slug: 'binary-trees',
       priority: 'HIGH',
       topics: [
         { slug: 'binary-tree-traversals', title: 'Tree Traversals (DFS)', description: 'Preorder, Inorder, Postorder', algorithm: 'treeTraversals' },
@@ -192,9 +155,9 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 17,
-      title: 'Binary Search Tree',
-      slug: 'binary-search-tree',
+      id: 12,
+      title: 'Binary Search Trees',
+      slug: 'bst',
       priority: 'HIGH',
       topics: [
         { slug: 'bst-search-insert', title: 'BST Search and Insert', description: 'Logarithmic operations', algorithm: 'bstSearchInsert' },
@@ -203,9 +166,9 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 18,
-      title: 'Heap',
-      slug: 'heap',
+      id: 13,
+      title: 'Heaps',
+      slug: 'heaps',
       priority: 'HIGH',
       topics: [
         { slug: 'min-heap', title: 'Min Heap', description: 'Heapify, insert, extract-min', algorithm: 'minHeap' },
@@ -217,9 +180,9 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 19,
-      title: 'Graph',
-      slug: 'graph',
+      id: 14,
+      title: 'Graphs',
+      slug: 'graphs',
       priority: 'HIGH',
       topics: [
         { slug: 'graph-representation', title: 'Graph Representation', description: 'Adjacency list vs matrix', algorithm: 'graphRepresentation' },
@@ -237,7 +200,7 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 20,
+      id: 15,
       title: 'Greedy',
       slug: 'greedy',
       priority: 'MEDIUM',
@@ -247,7 +210,7 @@ const SYLLABUS = {
       ]
     },
     {
-      id: 21,
+      id: 16,
       title: 'Dynamic Programming',
       slug: 'dynamic-programming',
       priority: 'HIGH',
@@ -259,37 +222,19 @@ const SYLLABUS = {
         { slug: 'climbing-stairs', title: 'Climbing Stairs', description: 'Fibonacci-like DP', algorithm: 'climbingStairs' },
         { slug: 'house-robber', title: 'House Robber', description: 'Max non-adjacent sum', algorithm: 'houseRobber' },
         { slug: 'coin-change', title: 'Coin Change', description: 'Min coins for amount', algorithm: 'coinChange' },
-        { slug: 'lcs', title: 'Longest Common Subsequence', description: '2D DP on strings', algorithm: 'lcs' },
         { slug: 'grid-dp', title: 'Grid DP (Min Path Sum)', description: 'DP on 2D grids: min path sum and unique paths', algorithm: 'gridDP' },
+        { slug: 'lcs', title: 'Longest Common Subsequence', description: '2D DP on strings', algorithm: 'lcs' },
         { slug: 'knapsack', title: '0/1 Knapsack', description: '2D DP with weight/value', algorithm: 'knapsack' },
         { slug: 'lis', title: 'Longest Increasing Subsequence', description: 'O(n log n) with binary search', algorithm: 'lis' },
       ]
     },
     {
-      id: 22,
-      title: 'Number Theory',
-      slug: 'number-theory',
-      priority: 'MEDIUM',
-      topics: [
-        { slug: 'sieve-eratosthenes', title: 'Sieve of Eratosthenes', description: 'Finding all primes up to n', algorithm: 'sieveEratosthenes' },
-        { slug: 'modular-arithmetic', title: 'Modular Arithmetic', description: 'Modular exponentiation and properties', algorithm: 'modularArithmetic' },
-      ]
-    },
-    {
-      id: 23,
-      title: 'Trie',
-      slug: 'trie',
+      id: 17,
+      title: 'Advanced Data Structures',
+      slug: 'advanced',
       priority: 'LOW',
       topics: [
         { slug: 'trie', title: 'Trie (Prefix Tree)', description: 'String storage and search', algorithm: 'trie' },
-      ]
-    },
-    {
-      id: 24,
-      title: 'Range Query',
-      slug: 'range-query',
-      priority: 'LOW',
-      topics: [
         { slug: 'segment-tree', title: 'Segment Tree', description: 'Range queries and updates', algorithm: 'segmentTree' },
         { slug: 'fenwick-tree', title: 'Fenwick Tree (BIT)', description: 'Point update, range query', algorithm: 'fenwickTree' },
       ]
