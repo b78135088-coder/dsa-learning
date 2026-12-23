@@ -1,972 +1,698 @@
 /**
- * DSA Learning Website - My Code Page
- * Runs Python code in browser via Pyodide Web Worker with step-by-step tracing
+ * My Code page.
+ * - Python: runs locally via Pyodide with a sys.settrace tracer. Every line
+ *   event becomes a step in the shared AnimationPlayer (code highlight,
+ *   variables with changes, output build-up) plus a tutor narration computed
+ *   from the actual variable diffs.
+ * - Java / C++: executed via the free Wandbox compile API (code is sent to
+ *   that server; Piston's public API went whitelist-only in 2026). Static
+ *   hosting cannot trace Java/C++ step-by-step, so these run in "run-only"
+ *   mode with a heuristic structure breakdown as tutor aid.
+ * Honest limits are labelled in the UI.
  */
+import { AnimationPlayer } from './player.js?v=20241223_19';
+import { $, $$, escapeHtml } from './common.js?v=20241223_2';
 
-import { AnimationPlayer } from './player.js';
-import { $, $$, createElement, debounce, escapeHtml, formatValue } from './common.js';
-
-// ========================================
-// DOM Elements
-// ========================================
+const $id = (id) => document.getElementById(id);
 
 const els = {
+  languageSelect: $('#languageSelect'),
   codeEditor: $('#codeEditor'),
   inputEditor: $('#inputEditor'),
   runBtn: $('#runBtn'),
-  languageSelect: $('#languageSelect'),
   formatCode: $('#formatCode'),
   templatesBtn: $('#templatesBtn'),
   templatesModal: $('#templatesModal'),
+  templateList: $('#templateList'),
   closeTemplates: $('#closeTemplates'),
   modalOverlay: $('#modalOverlay'),
-  templateList: $('#templateList'),
   pyodideStatus: $('#pyodideStatus'),
   pyodideStatusText: $('#pyodideStatusText'),
-  
-  // Visualize tab
   mycodeStage: $('#mycodeStage'),
-  resetVizView: $('#resetVizView'),
   mycodeVariables: $('#mycodeVariables'),
   varCountMycode: $('#varCountMycode'),
-  
-  // Steps tab
   mycodeSteps: $('#mycodeSteps'),
   stepCountMycode: $('#stepCountMycode'),
-  
-  // Console tab
   consoleBody: $('#consoleBody'),
   clearConsole: $('#clearConsole'),
-  
-  // Tabs
-  vizTabs: $$('.viz-tab'),
-  panels: {
-    visualize: $('#panelVisualize'),
-    steps: $('#panelSteps'),
-    console: $('#panelConsole')
-  },
-  
-  // Error panel
+  resetVizView: $$('#resetVizView')[0],
   errorPanel: $('#errorPanel'),
   errorTitle: $('#errorTitle'),
   errorMessage: $('#errorMessage'),
   errorTrace: $('#errorTrace'),
-  dismissError: $('#dismissError')
+  dismissError: $('#dismissError'),
+  tutorMsg: $('#tutorMsg'),
+  mcPrev: $('#mcPrev'),
+  mcPlay: $('#mcPlay'),
+  mcNext: $('#mcNext'),
+  mcReset: $('#mcReset'),
+  mcStepInfo: $('#mcStepInfo'),
 };
 
-// ========================================
-// State
-// ========================================
+const DEFAULT_CODE = {
+  python: [
+    'arr = [5, 2, 9, 1, 5, 6]',
+    'n = len(arr)',
+    'for i in range(n):',
+    '    for j in range(n - 1 - i):',
+    '        if arr[j] > arr[j + 1]:',
+    '            arr[j], arr[j + 1] = arr[j + 1], arr[j]',
+    'print(arr)',
+  ].join('\n'),
+  java: [
+    'class Main {',
+    '    public static void main(String[] args) {',
+    '        int[] arr = {5, 2, 9, 1, 5, 6};',
+    '        for (int i = 0; i < arr.length; i++) {',
+    '            for (int j = 0; j < arr.length - 1 - i; j++) {',
+    '                if (arr[j] > arr[j + 1]) {',
+    '                    int t = arr[j]; arr[j] = arr[j + 1]; arr[j + 1] = t;',
+    '                }',
+    '            }',
+    '        }',
+    '        System.out.println(java.util.Arrays.toString(arr));',
+    '    }',
+    '}',
+  ].join('\n'),
+  cpp: [
+    '#include <iostream>',
+    '#include <vector>',
+    'using namespace std;',
+    'int main() {',
+    '    vector<int> arr = {5, 2, 9, 1, 5, 6};',
+    '    for (int i = 0; i < (int)arr.size(); i++) {',
+    '        for (int j = 0; j + 1 < (int)arr.size() - i; j++) {',
+    '            if (arr[j] > arr[j + 1]) swap(arr[j], arr[j + 1]);',
+    '        }',
+    '    }',
+    '    for (int x : arr) cout << x << " ";',
+    '    cout << endl;',
+    '    return 0;',
+    '}',
+  ].join('\n'),
+};
 
-let pyodideWorker = null;
-let pyodideReady = false;
+const TEMPLATES = {
+  python: [
+    DEFAULT_CODE.python,
+    ['def fact(n):', '    if n <= 1:', '        return 1', '    return n * fact(n - 1)', '', 'print(fact(6))'].join('\n'),
+    ['arr = [1, 2, 3, 4]', 'total = 0', 'for x in arr:', '    total += x', 'print("sum =", total)'].join('\n'),
+  ],
+  java: [
+    DEFAULT_CODE.java,
+    ['class Main {', '    static int fact(int n) {', '        if (n <= 1) return 1;', '        return n * fact(n - 1);', '    }', '    public static void main(String[] args) {', '        System.out.println(fact(6));', '    }', '}'].join('\n'),
+  ],
+  cpp: [
+    DEFAULT_CODE.cpp,
+    ['#include <iostream>', 'using namespace std;', 'int fact(int n) {', '    if (n <= 1) return 1;', '    return n * fact(n - 1);', '}', 'int main() {', '    cout << fact(6) << endl;', '    return 0;', '}'].join('\n'),
+  ],
+};
+
+let currentLang = 'python';
+const buffers = { python: DEFAULT_CODE.python, java: '', cpp: '' };
 let player = null;
-let executionSteps = [];
-let currentStepIndex = -1;
 let isRunning = false;
+let pyodide = null;
+let pyodideReady = false;
+let pyodidePromise = null;
+let prevVizArray = null;
 
-// ========================================
-// Templates
-// ========================================
+function setStatus(kind, text) {
+  if (els.pyodideStatus) els.pyodideStatus.className = 'status-dot ' + kind;
+  if (els.pyodideStatusText) els.pyodideStatusText.textContent = text;
+}
 
-const TEMPLATES = [
-  {
-    title: 'Bubble Sort',
-    description: 'Classic sorting algorithm',
-    code: 'def bubble_sort(arr):\n    n = len(arr)\n    for i in range(n - 1):\n        swapped = False\n        for j in range(n - 1 - i):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n                swapped = True\n        if not swapped:\n            break\n    return arr\n\nif __name__ == \'__main__\':\n    arr = [5, 2, 9, 1, 5, 6]\n    print("Original:", arr)\n    result = bubble_sort(arr)\n    print("Sorted:", result)'
-  },
-  {
-    title: 'Binary Search',
-    description: 'Search in sorted array',
-    code: 'def binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n\nif __name__ == \'__main__\':\n    arr = [1, 3, 5, 7, 9, 11, 13]\n    target = 7\n    print(f"Array: {arr}")\n    print(f"Target: {target}")\n    result = binary_search(arr, target)\n    print(f"Found at index: {result}")'
-  },
-  {
-    title: 'Kadane\'s Algorithm',
-    description: 'Maximum subarray sum',
-    code: 'def max_subarray_sum(arr):\n    max_so_far = arr[0]\n    max_ending_here = arr[0]\n    start = end = 0\n    temp_start = 0\n    \n    for i in range(1, len(arr)):\n        if max_ending_here + arr[i] < arr[i]:\n            max_ending_here = arr[i]\n            temp_start = i\n        else:\n            max_ending_here += arr[i]\n        \n        if max_ending_here > max_so_far:\n            max_so_far = max_ending_here\n            start = temp_start\n            end = i\n    \n    return max_so_far, arr[start:end+1]\n\nif __name__ == \'__main__\':\n    arr = [-2, 1, -3, 4, -1, 2, 1, -5, 4]\n    print(f"Array: {arr}")\n    max_sum, subarray = max_subarray_sum(arr)\n    print(f"Max sum: {max_sum}")\n    print(f"Subarray: {subarray}")'
-  },
-  {
-    title: 'Two Sum',
-    description: 'Hash map approach',
-    code: 'def two_sum(nums, target):\n    seen = {}\n    for i, num in enumerate(nums):\n        complement = target - num\n        if complement in seen:\n            return [seen[complement], i]\n        seen[num] = i\n    return []\n\nif __name__ == \'__main__\':\n    nums = [2, 7, 11, 15]\n    target = 9\n    print(f"Array: {nums}")\n    print(f"Target: {target}")\n    result = two_sum(nums, target)\n    print(f"Indices: {result}")'
-  },
-  {
-    title: 'Merge Sort',
-    description: 'Divide and conquer sort',
-    code: 'def merge_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    \n    mid = len(arr) // 2\n    left = merge_sort(arr[:mid])\n    right = merge_sort(arr[mid:])\n    \n    return merge(left, right)\n\ndef merge(left, right):\n    result = []\n    i = j = 0\n    \n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    \n    result.extend(left[i:])\n    result.extend(right[j:])\n    return result\n\nif __name__ == \'__main__\':\n    arr = [5, 2, 9, 1, 5, 6]\n    print("Original:", arr)\n    result = merge_sort(arr)\n    print("Sorted:", result)'
-  },
-  {
-    title: 'DFS Graph Traversal',
-    description: 'Depth-first search',
-    code: 'def dfs(graph, start, visited=None):\n    if visited is None:\n        visited = set()\n    \n    visited.add(start)\n    result = [start]\n    \n    for neighbor in graph.get(start, []):\n        if neighbor not in visited:\n            result.extend(dfs(graph, neighbor, visited))\n    \n    return result\n\nif __name__ == \'__main__\':\n    graph = {\n        \'A\': [\'B\', \'C\'],\n        \'B\': [\'D\', \'E\'],\n        \'C\': [\'F\'],\n        \'D\': [],\n        \'E\': [\'F\'],\n        \'F\': []\n    }\n    print("Graph:", graph)\n    result = dfs(graph, \'A\')\n    print("DFS from A:", result)'
-  },
-  {
-    title: 'Linked List Reverse',
-    description: 'Iterative reversal',
-    code: 'class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n    \n    def __repr__(self):\n        return "ListNode(" + str(self.val) + ")"\n\ndef reverse_list(head):\n    prev = None\n    curr = head\n    while curr:\n        next_node = curr.next\n        curr.next = prev\n        prev = curr\n        curr = next_node\n    return prev\n\ndef list_to_array(head):\n    result = []\n    while head:\n        result.append(head.val)\n        head = head.next\n    return result\n\ndef array_to_list(arr):\n    if not arr:\n        return None\n    head = ListNode(arr[0])\n    curr = head\n    for val in arr[1:]:\n        curr.next = ListNode(val)\n        curr = curr.next\n    return head\n\nif __name__ == \'__main__\':\n    arr = [1, 2, 3, 4, 5]\n    head = array_to_list(arr)\n    print("Original:", list_to_array(head))\n    reversed_head = reverse_list(head)\n    print("Reversed:", list_to_array(reversed_head))'
-  },
-  {
-    title: 'Dynamic Programming - Fibonacci',
-    description: 'Memoization vs tabulation',
-    code: 'def fib_memo(n, memo={}):\n    if n in memo:\n        return memo[n]\n    if n <= 1:\n        return n\n    memo[n] = fib_memo(n-1, memo) + fib_memo(n-2, memo)\n    return memo[n]\n\ndef fib_tab(n):\n    if n <= 1:\n        return n\n    dp = [0] * (n + 1)\n    dp[1] = 1\n    for i in range(2, n + 1):\n        dp[i] = dp[i-1] + dp[i-2]\n    return dp[n]\n\nif __name__ == \'__main__\':\n    n = 10\n    print("Fibonacci(" + str(n) + ") memo:", fib_memo(n))\n    print("Fibonacci(" + str(n) + ") tab:", fib_tab(n))\n    \n    # Show first 10\n    print("First 10:", [fib_tab(i) for i in range(10)])'
+function showError(title, message, traceText) {
+  if (!els.errorPanel) return;
+  els.errorPanel.classList.remove('hidden');
+  els.errorTitle.textContent = title;
+  els.errorMessage.textContent = message || '';
+  els.errorTrace.textContent = traceText || '';
+}
+function hideError() {
+  if (els.errorPanel) els.errorPanel.classList.add('hidden');
+}
+
+function fmtVal(v) {
+  if (v === undefined) return '—';
+  if (v === null) return 'None';
+  if (typeof v === 'string') return '"' + v + '"';
+  if (Array.isArray(v)) {
+    const shown = v.slice(0, 10).map(fmtVal).join(', ');
+    return '[' + shown + (v.length > 10 ? ', … +' + (v.length - 10) + ' more]' : ']');
   }
-];
+  if (typeof v === 'object') {
+    const entries = Object.entries(v).slice(0, 6).map(([k, val]) => k + ': ' + fmtVal(val)).join(', ');
+    return '{' + entries + '}';
+  }
+  return String(v);
+}
 
-// ========================================
-// Pyodide Worker Code (as string)
-// ========================================
+// ---------------------------------------------------------------------------
+// Python tracer (runs inside Pyodide). NOTE: no backticks / no ${ in here.
+// ---------------------------------------------------------------------------
+const TRACER_PY = `
+import sys, io, re, json
 
-const WORKER_CODE = 
-'let pyodide = null;\n' +
-'let traceFunction = null;\n' +
-'\n' +
-'async function initPyodide() {\n' +
-'    try {\n' +
-'        const response = await fetch(\'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js\');\n' +
-'        const code = await response.text();\n' +
-'        eval(code);\n' +
-'        \n' +
-'        pyodide = await loadPyodide({\n' +
-'            indexURL: \'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/\'\n' +
-'        });\n' +
-'        \n' +
-'        await pyodide.loadPackage([\'micropip\']);\n' +
-'        \n' +
-'        postMessage({ type: \'ready\' });\n' +
-'    } catch (error) {\n' +
-'        postMessage({ type: \'error\', error: error.message });\n' +
-'    }\n' +
-'}\n' +
-'\n' +
-'function setupTrace() {\n' +
-'    traceFunction = function(frame, event, arg) {\n' +
-'        if (event === \'line\') {\n' +
-'            const lineno = frame.f_lineno;\n' +
-'            const filename = frame.f_code.co_filename;\n' +
-'            const funcName = frame.f_code.co_name;\n' +
-'            \n' +
-'            const locals = {};\n' +
-'            for (const [key, value] of Object.entries(frame.f_locals)) {\n' +
-'                if (!key.startsWith(\'_\') && key !== \'self\') {\n' +
-'                    try {\n' +
-'                        if (typeof value === \'object\' && value !== null) {\n' +
-'                            if (Array.isArray(value)) {\n' +
-'                                locals[key] = value.slice(0, 50);\n' +
-'                            } else if (typeof value.toString === \'function\') {\n' +
-'                                locals[key] = value.toString();\n' +
-'                            } else {\n' +
-'                                locals[key] = String(value);\n' +
-'                            }\n' +
-'                        } else {\n' +
-'                            locals[key] = value;\n' +
-'                        }\n' +
-'                    } catch {\n' +
-'                        locals[key] = String(value);\n' +
-'                    }\n' +
-'                }\n' +
-'            }\n' +
-'            \n' +
-'            postMessage({\n' +
-'                type: \'trace\',\n' +
-'                line: lineno,\n' +
-'                function: funcName,\n' +
-'                locals: locals,\n' +
-'                filename: filename\n' +
-'            });\n' +
-'        } else if (event === \'return\') {\n' +
-'            postMessage({\n' +
-'                type: \'return\',\n' +
-'                value: arg,\n' +
-'                function: frame.f_code.co_name\n' +
-'            });\n' +
-'        } else if (event === \'exception\') {\n' +
-'            const [excType, excValue, excTraceback] = arg;\n' +
-'            postMessage({\n' +
-'                type: \'exception\',\n' +
-'                error: excValue.toString(),\n' +
-'                traceback: excTraceback ? formatTraceback(excTraceback) : null\n' +
-'            });\n' +
-'        }\n' +
-'        return traceFunction;\n' +
-'    };\n' +
-'    \n' +
-'    return traceFunction;\n' +
-'}\n' +
-'\n' +
-'function formatTraceback(tb) {\n' +
-'    const frames = [];\n' +
-'    while (tb) {\n' +
-'        frames.push({\n' +
-'            file: tb.tb_frame.f_code.co_filename,\n' +
-'            line: tb.tb_lineno,\n' +
-'            function: tb.tb_frame.f_code.co_name\n' +
-'        });\n' +
-'        tb = tb.tb_next;\n' +
-'    }\n' +
-'    return frames;\n' +
-'}\n' +
-'\n' +
-'async function runUserCode(code, inputData) {\n' +
-'    if (!pyodide) return;\n' +
-'    \n' +
-'    try {\n' +
-'        const originalStdin = pyodide.stdin;\n' +
-'        const originalStdout = pyodide.stdout;\n' +
-'        const originalStderr = pyodide.stderr;\n' +
-'        \n' +
-'        let inputIndex = 0;\n' +
-'        const inputs = Array.isArray(inputData) ? inputData : [inputData];\n' +
-'        \n' +
-'        pyodide.stdin = function() {\n' +
-'            if (inputIndex < inputs.length) {\n' +
-'                return String(inputs[inputIndex++]);\n' +
-'            }\n' +
-'            return \'\';\n' +
-'        };\n' +
-'        \n' +
-'        const outputLines = [];\n' +
-'        pyodide.stdout = function(text) {\n' +
-'            if (text.trim()) outputLines.push({ type: \'stdout\', text: text.trim() });\n' +
-'        };\n' +
-'        pyodide.stderr = function(text) {\n' +
-'            if (text.trim()) outputLines.push({ type: \'stderr\', text: text.trim() });\n' +
-'        };\n' +
-'        \n' +
-'        const traceFunc = setupTrace();\n' +
-'        pyodide.runPython(\'import sys\\nsys.settrace(trace_function)\\n\');\n' +
-'        \n' +
-'        postMessage({ type: \'start\' });\n' +
-'        \n' +
-'        await pyodide.runPythonAsync(code);\n' +
-'        \n' +
-'        pyodide.runPython(\'sys.settrace(None)\');\n' +
-'        pyodide.stdin = originalStdin;\n' +
-'        pyodide.stdout = originalStdout;\n' +
-'        pyodide.stderr = originalStderr;\n' +
-'        \n' +
-'        postMessage({ type: \'complete\', output: outputLines });\n' +
-'        \n' +
-'    } catch (error) {\n' +
-'        postMessage({ \n' +
-'            type: \'error\', \n' +
-'            error: error.message,\n' +
-'            traceback: error.traceback || null\n' +
-'        });\n' +
-'    }\n' +
-'}\n' +
-'\n' +
-'self.onmessage = async function(e) {\n' +
-'    const { type, code, input, action } = e.data;\n' +
-'    \n' +
-'    switch (type) {\n' +
-'        case \'init\':\n' +
-'            await initPyodide();\n' +
-'            break;\n' +
-'        case \'run\':\n' +
-'            await runUserCode(code, input);\n' +
-'            break;\n' +
-'        case \'terminate\':\n' +
-'            if (pyodide) {\n' +
-'                pyodide.runPython(\'sys.settrace(None)\');\n' +
-'            }\n' +
-'            break;\n' +
-'    }\n' +
-'};\n' +
-'\n' +
-'initPyodide();\n';
+def _conv(v, depth=0):
+    if depth > 4:
+        return repr(v)[:120]
+    if v is None or isinstance(v, (bool, int, str)):
+        return v
+    if isinstance(v, float):
+        return v if (v == v and abs(v) != float("inf")) else str(v)
+    if callable(v):
+        return "<fn " + getattr(v, "__name__", "?") + ">"
+    if isinstance(v, (list, tuple)):
+        return [_conv(x, depth + 1) for x in list(v)[:60]]
+    if isinstance(v, (set, frozenset)):
+        return sorted([_conv(x, depth + 1) for x in v], key=lambda x: str(x))[:60]
+    if isinstance(v, dict):
+        out = {}
+        for k, val in list(v.items())[:40]:
+            out[str(k)[:40]] = _conv(val, depth + 1)
+        return out
+    r = re.sub(r"0x[0-9a-fA-F]+", "0x...", repr(v))
+    return r[:160]
 
-// ========================================
-// Initialize
-// ========================================
+_events = []
+_outputs = []
 
-function init() {
-  setupTabs();
-  setupEventListeners();
-  initPyodideWorker();
+class _Writer:
+    def __init__(self):
+        self.buf = ""
+    def write(self, s):
+        self.buf += s
+        while chr(10) in self.buf:
+            line, self.buf = self.buf.split(chr(10), 1)
+            _outputs.append({"at": len(_events), "line": line})
+        return len(s)
+    def flush(self):
+        pass
+
+class _TooMany(Exception):
+    pass
+
+def _tracer(frame, event, arg):
+    if frame.f_code.co_filename != "<user>":
+        return None
+    if len(_events) > 20000:
+        raise _TooMany("step limit exceeded (20000 events) - possible infinite loop")
+    if event in ("line", "call", "return", "exception") and not (event == "call" and frame.f_code.co_name == "<module>"):
+        locs = {}
+        for k, val in list(frame.f_locals.items()):
+            if k.startswith("__"):
+                continue
+            try:
+                locs[k] = _conv(val)
+            except Exception:
+                locs[k] = "<unavailable>"
+        ev = {"type": event, "line": frame.f_lineno, "name": frame.f_code.co_name, "vars": locs, "out": len(_outputs)}
+        if event == "return":
+            try:
+                ev["ret"] = _conv(arg)
+            except Exception:
+                ev["ret"] = "<unavailable>"
+        _events.append(ev)
+    return _tracer
+
+def run_traced(code, stdin_text):
+    del _events[:]
+    del _outputs[:]
+    old_out, old_in = sys.stdout, sys.stdin
+    writer = _Writer()
+    sys.stdout = writer
+    sys.stdin = io.StringIO(stdin_text or "")
+    err = None
+    g = {"__name__": "__main__"}
+    try:
+        compiled = compile(code, "<user>", "exec")
+    except SyntaxError as e:
+        err = {"type": "SyntaxError", "message": str(e)}
+        compiled = None
+    if compiled is not None:
+        try:
+            sys.settrace(_tracer)
+            try:
+                exec(compiled, g)
+            finally:
+                sys.settrace(None)
+        except _TooMany as e:
+            err = {"type": "StepLimit", "message": str(e)}
+        except BaseException as e:
+            err = {"type": type(e).__name__, "message": str(e)}
+        finally:
+            sys.settrace(None)
+    sys.stdout = old_out
+    sys.stdin = old_in
+    if writer.buf:
+        _outputs.append({"at": len(_events), "line": writer.buf})
+    return json.dumps({"events": list(_events), "outputs": list(_outputs), "error": err})
+`;
+
+async function loadPyodideOnce() {
+  if (pyodideReady) return pyodide;
+  if (pyodidePromise) return pyodidePromise; // de-dupe concurrent init calls
+  pyodidePromise = (async () => {
+    setStatus('loading', 'Loading Python (Pyodide)…');
+    pyodide = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/' });
+    pyodide.runPython(TRACER_PY);
+    pyodideReady = true;
+    setStatus('ready', 'Python ready (Pyodide)');
+    updateRunButton();
+    return pyodide;
+  })();
+  return pyodidePromise;
+}
+
+// ---------------------------------------------------------------------------
+// Trace events -> player steps with tutor narration
+// ---------------------------------------------------------------------------
+function eventsToSteps(result) {
+  const steps = [];
+  let prevVars = {};
+  const lineCounts = {};
+  const outs = result.outputs || [];
+  (result.events || []).forEach((ev, i) => {
+    const vars = ev.vars || {};
+    const changed = Object.keys(vars).filter((k) => JSON.stringify(vars[k]) !== JSON.stringify(prevVars[k]));
+    let message = '';
+    let description = '';
+    let mtype = 'info';
+    if (ev.type === 'call' && ev.name && ev.name !== '<module>') {
+      message = 'Call ' + ev.name + '()';
+      description = 'Control enters ' + ev.name + '(). Its parameters and locals now show in the Variables panel.';
+    } else if (ev.type === 'return') {
+      message = ev.name + ' returned ' + fmtVal(ev.ret);
+      description = 'Control goes back to the caller, carrying this return value.';
+      mtype = 'success';
+    } else if (ev.type === 'exception') {
+      message = 'Exception raised in ' + ev.name + ' at line ' + ev.line;
+      description = 'An error happened here. Execution unwinds to the nearest handler (or stops).';
+      mtype = 'warning';
+    } else {
+      lineCounts[ev.line] = (lineCounts[ev.line] || 0) + 1;
+      const iter = lineCounts[ev.line];
+      message = 'Line ' + ev.line + ' executed' + (iter > 1 ? ' (×' + iter + ')' : '');
+      description = changed.length
+        ? 'Changed: ' + changed.map((k) => k + ': ' + fmtVal(prevVars[k]) + ' -> ' + fmtVal(vars[k])).join(', ')
+        : 'No variable changed on this line (condition check / loop step).';
+    }
+    const cumulativeOut = outs.filter((o) => o.at <= i).map((o) => o.line).join('\n');
+    let data = null;
+    for (const [k, v] of Object.entries(vars)) {
+      if (Array.isArray(v) && v.length && v.every((x) => ['number', 'string', 'boolean'].includes(typeof x))) {
+        data = { array: v, type: 'array', varName: k };
+        break;
+      }
+    }
+    if (!data) {
+      for (const [k, v] of Object.entries(vars)) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          data = { type: 'map', varName: k, entries: Object.entries(v).slice(0, 24) };
+          break;
+        }
+      }
+    }
+    steps.push({
+      line: ev.line,
+      variables: vars,
+      varHighlight: changed,
+      data,
+      message,
+      description,
+      messageType: mtype,
+      output: cumulativeOut,
+      codeHighlight: [ev.line],
+    });
+    prevVars = vars;
+  });
+
+  if (result.error) {
+    const last = steps[steps.length - 1];
+    steps.push({
+      line: last ? last.line : 1,
+      variables: prevVars,
+      varHighlight: [],
+      message: 'Stopped: ' + result.error.type + ': ' + result.error.message,
+      description: 'Execution stopped here. Read the error, fix the cause, and run again.',
+      messageType: 'warning',
+      output: outs.map((o) => o.line).join('\n'),
+      codeHighlight: last ? [last.line] : [1],
+    });
+  }
+  if (!steps.length) {
+    steps.push({
+      line: 1, variables: {}, varHighlight: [],
+      message: 'No steps recorded',
+      description: 'The program produced no traced lines (empty code?).',
+      messageType: 'warning',
+      output: outs.map((o) => o.line).join('\n'),
+      codeHighlight: [1],
+    });
+  }
+  return steps;
+}
+
+// ---------------------------------------------------------------------------
+// Rendering (stage / variables / tutor / steps / console)
+// ---------------------------------------------------------------------------
+function renderStage(step) {
+  const el = els.mycodeStage;
+  if (!el) return;
+  const data = step && step.data;
+  if (!data) {
+    el.innerHTML = '<div class="stage-placeholder"><p>No array/map variable in this step — see the Variables panel below.</p></div>';
+    prevVizArray = null;
+    return;
+  }
+  if (data.type === 'array') {
+    const changedIdx = new Set();
+    if (prevVizArray) {
+      data.array.forEach((v, i) => { if (JSON.stringify(v) !== JSON.stringify(prevVizArray[i])) changedIdx.add(i); });
+    }
+    prevVizArray = data.array;
+    let html = '<div class="mc-boxes"><div class="mc-boxes-label">' + escapeHtml(data.varName) + ' = [' + data.array.map(fmtVal).join(', ') + ']</div>';
+    data.array.forEach((v, i) => {
+      html += '<div class="mc-box' + (changedIdx.has(i) ? ' mc-changed' : '') + '"><span class="mc-idx">[' + i + ']</span><span class="mc-val">' + escapeHtml(fmtVal(v)) + '</span></div>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    return;
+  }
+  prevVizArray = null;
+  let html = '<div class="mc-boxes"><div class="mc-boxes-label">' + escapeHtml(data.varName) + ' (map)</div>';
+  data.entries.forEach(([k, v]) => {
+    html += '<span class="mc-entry"><b>' + escapeHtml(String(k)) + '</b> → ' + escapeHtml(fmtVal(v)) + '</span>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function renderVariables(step) {
+  const el = els.mycodeVariables;
+  if (!el) return;
+  const vars = (step && step.variables) || {};
+  const changed = new Set((step && step.varHighlight) || []);
+  const names = Object.keys(vars);
+  if (els.varCountMycode) els.varCountMycode.textContent = String(names.length);
+  if (!names.length) {
+    el.innerHTML = '<div class="stage-placeholder"><p>No variables in this step</p></div>';
+    return;
+  }
+  el.innerHTML = names.map((k) =>
+    '<span class="step-var' + (changed.has(k) ? ' changed' : '') + '">' + escapeHtml(k) + ' = ' + escapeHtml(fmtVal(vars[k])) + '</span>'
+  ).join(' ');
+}
+
+function renderTutor(step, state) {
+  const el = els.tutorMsg;
+  if (!el || !step) return;
+  el.innerHTML =
+    '<p style="margin:0 0 6px;"><b>What happened:</b> ' + escapeHtml(step.message || '') + '</p>' +
+    '<p style="margin:0;"><b>Why:</b> ' + escapeHtml(step.description || '') + '</p>';
+  if (els.mcStepInfo) els.mcStepInfo.textContent = 'Step ' + (state.currentStep + 1) + ' / ' + state.totalSteps;
+}
+
+function renderConsole(step) {
+  const el = els.consoleBody;
+  if (!el) return;
+  const text = (step && step.output) || '';
+  if (!text.trim()) {
+    el.innerHTML = '<div class="stage-placeholder"><p>No output yet at this step</p></div>';
+    return;
+  }
+  el.innerHTML = text.split('\n').map((ln) =>
+    '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>'
+  ).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderStepsList(state) {
+  const el = els.mycodeSteps;
+  if (!el || !player) return;
+  if (els.stepCountMycode) els.stepCountMycode.textContent = player.steps.length + ' steps';
+  el.innerHTML = player.steps.map((s, i) => {
+    const status = i < state.currentStep ? ' completed' : i === state.currentStep ? ' active' : '';
+    const preview = (s.message || ('Step ' + (i + 1))).slice(0, 80);
+    return '<div class="step-item' + status + '" data-step="' + i + '" role="button" tabindex="0"><span class="step-num">' + (i + 1) + '</span><span>' + escapeHtml(preview) + '</span></div>';
+  }).join('');
+  $$('.step-item', el).forEach((item) => {
+    item.addEventListener('click', () => player.goTo(parseInt(item.dataset.step, 10)));
+  });
+}
+
+function onStepChange(state) {
+  const step = state.step;
+  renderStage(step);
+  renderVariables(step);
+  renderTutor(step, state);
+  renderConsole(step);
+  if (player && player.steps.length) renderStepsList(state);
+  const atStart = state.currentStep <= 0;
+  const atEnd = state.currentStep >= state.totalSteps - 1;
+  if (els.mcPrev) els.mcPrev.disabled = atStart;
+  if (els.mcNext) els.mcNext.disabled = atEnd;
+  if (els.mcPlay) els.mcPlay.disabled = false;
+  if (els.mcReset) els.mcReset.disabled = false;
+}
+
+function setPlayLabel(playing) {
+  if (els.mcPlay) els.mcPlay.textContent = playing ? '⏸ Pause' : '▶ Play';
+}
+
+// ---------------------------------------------------------------------------
+// Java / C++ via Wandbox + structure breakdown (run-only mode, honestly labelled)
+// ---------------------------------------------------------------------------
+function structureNotes(code, lang) {
+  const notes = [];
+  const count = (re) => (code.match(re) || []).length;
+  const names = (re) => [...code.matchAll(re)].map((m) => m[1]).filter(Boolean);
+  if (lang === 'java') {
+    const classes = names(/\bclass\s+(\w+)/g);
+    notes.push(classes.length ? 'Classes found: ' + [...new Set(classes)].join(', ') : 'No class found — Java code needs a class with public static void main.');
+    if (!/\bclass\s+Main\b/.test(code)) notes.push('Runner note: no class Main found — the online runner compiles your file as prog.java, so declare the entry class as "class Main" WITHOUT public.');
+    else if (/public\s+class\s+Main\b/.test(code)) notes.push('Runner note: your entry class is "public class Main" — the online runner rejects that (it compiles prog.java). Remove the public keyword: class Main { ... }');
+  } else {
+    notes.push('C++ entry point: int main() ' + (/\bmain\s*\(/.test(code) ? 'found.' : 'NOT found — C++ needs int main().'));
+  }
+  const fnNames = lang === 'java'
+    ? names(/(?:public|private|protected)?\s*(?:static\s+)?[\w<>\[\]]+\s+(\w+)\s*\([^)]*\)\s*\{/g).filter((n) => !['if', 'for', 'while', 'switch', 'catch'].includes(n))
+    : names(/\b(?:int|void|double|float|long|bool|string|auto)\s+(\w+)\s*\([^)]*\)\s*\{/g);
+  const uniqFns = [...new Set(fnNames)];
+  if (uniqFns.length) notes.push('Functions/methods detected: ' + uniqFns.join(', ') + '.');
+  const recursive = uniqFns.filter((n) => (code.match(new RegExp('\\b' + n + '\\s*\\(', 'g')) || []).length > 1);
+  if (recursive.length) notes.push('Recursion detected: ' + recursive.join(', ') + ' call(s) themselves — check the base case stops the calls.');
+  const loops = count(/\b(for|while)\b/g);
+  const ifs = count(/\bif\b/g);
+  notes.push('Loops: ' + loops + ' · Conditions (if): ' + ifs + (loops ? ' — watch loop-exit progress (index++/counter) to rule out infinite loops.' : '.'));
+  const prints = lang === 'java' ? count(/System\.out\.print/g) : count(/cout\s*<</g);
+  notes.push('Print statements: ' + prints + '.');
+  notes.push('Run-only mode: Java/C++ cannot be step-traced in the browser on static hosting, so there is no line-by-line visualization here — output below is the real program output.');
+  return notes;
+}
+
+async function runViaPiston(lang, code, stdinText) {
+  // Wandbox free compile API (verified working; Piston public API is
+  // whitelist-only since Feb 2026, Judge0 CE demo currently returns 502s).
+  const compiler = lang === 'java' ? 'openjdk-jdk-22+36' : 'gcc-13.2.0';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch('https://wandbox.org/api/compile.json', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, compiler, options: '', stdin: stdinText || '' }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error('Runner responded HTTP ' + res.status);
+    const data = await res.json();
+    const ok = String(data.status) === '0';
+    const stdout = data.program_output || '';
+    const stderr = [data.compiler_error, data.program_error].filter(Boolean).join('\n').trim();
+    return { stdout, stderr, output: stdout, code: ok ? 0 : 1 };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function renderRunOnlyResult(lang, code, run) {
+  const stdout = run.stdout || '';
+  const stderr = (run.stderr || '').trim();
+  const outText = (run.output || stdout || '').trim();
+  if (els.consoleBody) {
+    els.consoleBody.innerHTML = outText
+      ? outText.split('\n').map((ln) => '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>').join('')
+      : '<div class="stage-placeholder"><p>No output (program printed nothing)</p></div>';
+  }
+  if (els.mycodeStage) {
+    els.mycodeStage.innerHTML = '<div class="stage-placeholder"><p>Run-only mode for ' + escapeHtml(lang === 'java' ? 'Java' : 'C++') + ' — see Console tab for output and the tutor breakdown below.</p></div>';
+    prevVizArray = null;
+  }
+  const notes = structureNotes(code, lang);
+  if (els.tutorMsg) {
+    els.tutorMsg.innerHTML = '<p style="margin:0 0 6px;"><b>Structure breakdown (tutor):</b></p><ul class="prog-list">' +
+      notes.map((n) => '<li>' + escapeHtml(n) + '</li>').join('') + '</ul>';
+  }
+  if (els.mcStepInfo) els.mcStepInfo.textContent = 'Run-only mode (no step tracing for ' + (lang === 'java' ? 'Java' : 'C++') + ')';
+  if (stderr && run.code !== 0) {
+    showError((lang === 'java' ? 'Java' : 'C++') + ' error (exit code ' + (run.code ?? '?') + ')', stderr.slice(0, 3000));
+  } else {
+    hideError();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Run orchestration
+// ---------------------------------------------------------------------------
+function updateRunButton() {
+  if (!els.runBtn) return;
+  els.runBtn.disabled = isRunning || (currentLang === 'python' && !pyodideReady);
+}
+
+async function runCode() {
+  if (isRunning) return;
+  hideError();
+  const code = els.codeEditor ? els.codeEditor.value : '';
+  const stdinText = els.inputEditor ? els.inputEditor.value : '';
+  if (!code.trim()) { showError('Nothing to run', 'Paste some code first, or load a template.'); return; }
+  isRunning = true;
+  updateRunButton();
+  buffers[currentLang] = code;
+  try {
+    if (currentLang === 'python') {
+      await loadPyodideOnce();
+      setStatus('loading', 'Running Python (tracing)…');
+      prevVizArray = null;
+      pyodide.globals.set('USER_CODE', code);
+      pyodide.globals.set('STDIN_TEXT', stdinText);
+      const result = JSON.parse(pyodide.runPython('run_traced(USER_CODE, STDIN_TEXT)'));
+      const steps = eventsToSteps(result);
+      player = new AnimationPlayer({
+        compressLimit: 160,
+        onStepChange,
+        onPlay: () => setPlayLabel(true),
+        onPause: () => setPlayLabel(false),
+        onComplete: () => setPlayLabel(false),
+        onReset: () => setPlayLabel(false),
+      });
+      player.loadSteps(steps);
+      if (result.error && result.error.type !== 'StepLimit') {
+        showError(result.error.type, result.error.message, 'The traced steps above show exactly where execution stopped.');
+      }
+      setStatus('ready', 'Python ready (Pyodide)');
+    } else {
+      setStatus('loading', 'Running ' + (currentLang === 'java' ? 'Java' : 'C++') + ' via online runner…');
+      const run = await runViaPiston(currentLang, code, stdinText);
+      renderRunOnlyResult(currentLang, code, run);
+      setStatus('ready', (currentLang === 'java' ? 'Java' : 'C++') + ' runner ready');
+    }
+  } catch (e) {
+    const msg = e && e.name === 'AbortError' ? 'Runner timed out (20s). Your program may be waiting for input or looping forever.'
+      : 'Could not run: ' + (e && e.message ? e.message : String(e)) + '. Check your connection (Java/C++ run via a remote execute service; Python runs locally).';
+    showError('Run failed', msg);
+    setStatus('error', 'Run failed — see error panel');
+  } finally {
+    isRunning = false;
+    updateRunButton();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// UI wiring
+// ---------------------------------------------------------------------------
+function setLanguage(lang) {
+  currentLang = ['python', 'java', 'cpp'].includes(lang) ? lang : 'python';
+  if (els.languageSelect) els.languageSelect.value = currentLang;
+  if (buffers[currentLang] !== undefined && buffers[currentLang] !== '') {
+    els.codeEditor.value = buffers[currentLang];
+  } else {
+    buffers[currentLang] = DEFAULT_CODE[currentLang];
+    els.codeEditor.value = DEFAULT_CODE[currentLang];
+  }
+  if (currentLang === 'python') {
+    if (!pyodideReady) loadPyodideOnce().catch(() => setStatus('error', 'Pyodide failed to load — check connection'));
+    else setStatus('ready', 'Python ready (Pyodide)');
+  } else {
+    setStatus('ready', (currentLang === 'java' ? 'Java' : 'C++') + ' runner ready (run-only mode)');
+  }
+  updateRunButton();
   renderTemplates();
 }
 
-function setupTabs() {
-  els.vizTabs.forEach(function(tab) {
-    tab.addEventListener('click', function() {
-      const targetTab = tab.dataset.tab;
-      
-      els.vizTabs.forEach(function(t) {
-        t.classList.remove('active');
-        t.setAttribute('aria-selected', 'false');
-      });
-      tab.classList.add('active');
-      tab.setAttribute('aria-selected', 'true');
-      
-      Object.entries(els.panels).forEach(function(entry) {
-        var key = entry[0];
-        var panel = entry[1];
-        panel.style.display = key === targetTab ? 'flex' : 'none';
-      });
-    });
-  });
-}
-
-function setupEventListeners() {
-  // Run button
-  els.runBtn.addEventListener('click', runCode);
-  
-  // Format code
-  els.formatCode.addEventListener('click', formatCode);
-  
-  // Templates
-  els.templatesBtn.addEventListener('click', function() {
-    els.templatesModal.style.display = 'block';
-    els.modalOverlay.style.display = 'block';
-  });
-  
-  els.closeTemplates.addEventListener('click', closeTemplates);
-  els.modalOverlay.addEventListener('click', closeTemplates);
-  
-  // Template selection
-  els.templateList.addEventListener('click', function(e) {
-    var card = e.target.closest('.template-card');
-    if (card) {
-      var index = parseInt(card.dataset.index);
-      loadTemplate(index);
-      closeTemplates();
-    }
-  });
-  
-  // Clear console
-  els.clearConsole.addEventListener('click', clearConsole);
-  
-  // Reset viz view
-  els.resetVizView.addEventListener('click', function() {
-    els.mycodeStage.scrollLeft = 0;
-  });
-  
-  // Dismiss error
-  els.dismissError.addEventListener('click', function() {
-    els.errorPanel.classList.add('hidden');
-  });
-  
-  // Keyboard shortcuts
-  document.addEventListener('keydown', function(e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      if (!isRunning) runCode();
-    }
-    if (e.key === 'Escape') {
-      closeTemplates();
-      els.errorPanel.classList.add('hidden');
-    }
-  });
-  
-  // Auto-resize textareas
-  [els.codeEditor, els.inputEditor].forEach(function(ta) {
-    ta.addEventListener('input', function() {
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, 500) + 'px';
-    });
-  });
-}
-
-// ========================================
-// Pyodide Worker
-// ========================================
-
-function initPyodideWorker() {
-  var blob = new Blob([WORKER_CODE], { type: 'application/javascript' });
-  var workerUrl = URL.createObjectURL(blob);
-  
-  pyodideWorker = new Worker(workerUrl);
-  
-  pyodideWorker.onmessage = handleWorkerMessage;
-  pyodideWorker.onerror = function(error) {
-    console.error('Worker error:', error);
-    updatePyodideStatus('error', 'Worker failed to start');
-  };
-  
-  pyodideWorker.postMessage({ type: 'init' });
-}
-
-function handleWorkerMessage(e) {
-  var data = e.data;
-  var type = data.type;
-  
-  switch (type) {
-    case 'ready':
-      pyodideReady = true;
-      updatePyodideStatus('ready', 'Pyodide ready');
-      els.runBtn.disabled = false;
-      break;
-      
-    case 'start':
-      onExecutionStart();
-      break;
-      
-    case 'trace':
-      onTraceStep(data);
-      break;
-      
-    case 'return':
-      onFunctionReturn(data);
-      break;
-      
-    case 'exception':
-      onExecutionError(data);
-      break;
-      
-    case 'complete':
-      onExecutionComplete(data);
-      break;
-      
-    case 'error':
-      onWorkerError(data);
-      break;
-  }
-}
-
-function updatePyodideStatus(status, text) {
-  els.pyodideStatus.className = 'status-dot ' + status;
-  els.pyodideStatusText.textContent = text;
-}
-
-// ========================================
-// Code Execution
-// ========================================
-
-function runCode() {
-  if (isRunning || !pyodideReady) return;
-  
-  var code = els.codeEditor.value.trim();
-  if (!code) {
-    showError('No code', 'Please enter some Python code to run.');
-    return;
-  }
-  
-  // Parse input
-  var input = [];
-  var inputText = els.inputEditor.value.trim();
-  if (inputText) {
-    try {
-      input = JSON.parse(inputText);
-      if (!Array.isArray(input)) input = [input];
-    } catch (err) {
-      input = inputText.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l; });
-      input = input.map(function(line) {
-        try { return JSON.parse(line); } catch (e) { return line; }
-      });
-    }
-  }
-  
-  clearExecutionState();
-  
-  isRunning = true;
-  els.runBtn.classList.add('loading');
-  els.runBtn.disabled = true;
-  els.runBtn.textContent = 'Running...';
-  
-  player = new AnimationPlayer({
-    onStepChange: onPlayerStepChange
-  });
-  
-  pyodideWorker.postMessage({ type: 'run', code: code, input: input });
-}
-
-function clearExecutionState() {
-  executionSteps = [];
-  currentStepIndex = -1;
-  els.mycodeStage.innerHTML = '<div class="stage-placeholder"><p>Executing...</p></div>';
-  els.mycodeVariables.innerHTML = '<div class="stage-placeholder"><p>Waiting for execution...</p></div>';
-  els.mycodeSteps.innerHTML = '<div class="stage-placeholder"><p>Steps will appear here</p></div>';
-  els.consoleBody.innerHTML = '<div class="stage-placeholder"><p>Output will appear here</p></div>';
-  els.varCountMycode.textContent = '0';
-  els.stepCountMycode.textContent = '0 steps';
-}
-
-function onExecutionStart() {
-  addConsoleLine('stdout', 'Starting execution...');
-}
-
-function onTraceStep(data) {
-  var step = {
-    line: data.line,
-    function: data.function,
-    variables: data.locals,
-    message: generateStepMessage(data),
-    messageType: 'info',
-    output: '',
-    metadata: { trace: true }
-  };
-  
-  executionSteps.push(step);
-  
-  if (executionSteps.length > 1000) {
-    pyodideWorker.postMessage({ type: 'terminate' });
-    showError('Execution stopped', 'Step limit (1000) reached. Possible infinite loop.');
-    finishExecution();
-    return;
-  }
-  
-  if (executionSteps.length === 1 || executionSteps.length % 5 === 0) {
-    updateStepsPanel();
-    updateVariablesPanel(step.variables);
-    updateVisualization(step);
-  }
-}
-
-function onFunctionReturn(data) {
-  if (executionSteps.length > 0) {
-    executionSteps[executionSteps.length - 1].returnValue = data.value;
-  }
-}
-
-function onExecutionError(data) {
-  showError('Runtime Error', data.error, data.traceback);
-  finishExecution();
-}
-
-function onWorkerError(data) {
-  showError('Worker Error', data.error);
-  finishExecution();
-}
-
-function onExecutionComplete(data) {
-  if (data.output) {
-    data.output.forEach(function(out) {
-      addConsoleLine(out.type, out.text);
-    });
-  }
-  
-  addConsoleLine('stdout', 'Execution completed');
-  
-  convertToPlayerSteps();
-  finishExecution();
-}
-
-function finishExecution() {
-  isRunning = false;
-  els.runBtn.classList.remove('loading');
-  els.runBtn.disabled = false;
-  els.runBtn.textContent = 'Run Code';
-  
-  if (executionSteps.length > 0) {
-    player.loadSteps(executionSteps);
-    updateStepsPanel();
-    updateVariablesPanel(executionSteps[0].variables || {});
-    updateVisualization(executionSteps[0]);
-  }
-}
-
-// ========================================
-// Step Message Generation
-// ========================================
-
-function generateStepMessage(data) {
-  var line = data.line;
-  var funcName = data.function;
-  var locals = data.locals;
-  
-  if (locals && Object.keys(locals).length > 0) {
-    var varNames = Object.keys(locals);
-    if (varNames.length === 1) {
-      return varNames[0] + ' = ' + formatValue(locals[varNames[0]]);
-    }
-    return 'In ' + (funcName || 'function') + ' at line ' + line + ': ' + varNames.length + ' variables';
-  }
-  
-  return 'Executing line ' + line + ' in ' + (funcName || 'main');
-}
-
-function convertToPlayerSteps() {
-  var playerSteps = executionSteps.map(function(step, index) {
-    return {
-      line: step.line,
-      variables: step.variables || {},
-      data: extractArrayData(step.variables),
-      pointers: extractPointers(step.variables),
-      message: step.message,
-      messageType: step.messageType || 'info',
-      output: step.output || '',
-      highlights: step.highlights || [],
-      description: 'Step ' + (index + 1) + ': ' + step.message,
-      metadata: step.metadata
-    };
-  });
-  
-  executionSteps = playerSteps;
-}
-
-function extractArrayData(variables) {
-  for (var key in variables) {
-    if (variables.hasOwnProperty(key)) {
-      var value = variables[key];
-      if (Array.isArray(value) && value.length > 0) {
-        return { array: value };
-      }
-    }
-  }
-  return null;
-}
-
-function extractPointers(variables) {
-  var pointers = {};
-  var pointerIndex = 0;
-  
-  for (var key in variables) {
-    if (variables.hasOwnProperty(key)) {
-      var value = variables[key];
-      if (typeof value === 'number' && (key.indexOf('i') !== -1 || key.indexOf('j') !== -1 || key.indexOf('index') !== -1 || key.indexOf('ptr') !== -1)) {
-        if (pointerIndex < 4) {
-          pointers[key] = { index: value, label: key };
-          pointerIndex++;
-        }
-      }
-    }
-  }
-  
-  return pointers;
-}
-
-// ========================================
-// UI Updates
-// ========================================
-
-function onPlayerStepChange(state) {
-  var step = state.step;
-  var currentStep = state.currentStep;
-  var totalSteps = state.totalSteps;
-  
-  if (!step) return;
-  
-  currentStepIndex = currentStep;
-  
-  updateStepsPanelHighlight(currentStep);
-  updateVariablesPanel(step.variables);
-  updateVisualization(step);
-  addConsoleLine('step', 'Step ' + (currentStep + 1) + '/' + totalSteps + ': ' + step.message);
-}
-
-function updateVisualization(step) {
-  if (!step.data || !step.data.array) {
-    els.mycodeStage.innerHTML = 
-      '<div class="stage-placeholder">' +
-        '<p>' + escapeHtml(step.message || 'No array to visualize') + '</p>' +
-      '</div>';
-    return;
-  }
-  
-  var array = step.data.array;
-  var pointers = step.pointers || {};
-  var sortedIndices = new Set();
-  
-  var html = '<div class="array-container"><div class="array-row">';
-  
-  array.forEach(function(value, index) {
-    var pointerNames = [];
-    var primaryPointer = null;
-    
-    for (var name in pointers) {
-      if (pointers.hasOwnProperty(name)) {
-        var ptr = pointers[name];
-        if (ptr.index === index) {
-          pointerNames.push(name);
-          if (!primaryPointer) primaryPointer = name;
-        }
-      }
-    }
-    
-    var classes = 'array-cell';
-    var dataAttrs = 'data-index="' + index + '"';
-    
-    if (primaryPointer) {
-      classes += ' pointer pointer-' + (pointerNames.indexOf(primaryPointer) + 1);
-      dataAttrs += ' data-pointer="' + escapeHtml(pointers[primaryPointer].label || primaryPointer) + '"';
-    }
-    
-    if (sortedIndices.has(index)) classes += ' sorted';
-    
-    html += '<div class="' + classes + '" ' + dataAttrs + '>' + escapeHtml(value) + '</div>';
-  });
-  
-  html += '</div>';
-  
-  if (Object.keys(pointers).length > 0) {
-    html += '<div class="array-labels">';
-    var i = 0;
-    for (var name in pointers) {
-      if (pointers.hasOwnProperty(name)) {
-        var ptr = pointers[name];
-        var color = getPointerColor(i);
-        html += '<span class="array-label"><span class="dot" style="background: ' + color + '"></span>' + escapeHtml(ptr.label || name) + ': index ' + ptr.index + '</span>';
-        i++;
-      }
-    }
-    html += '</div>';
-  }
-  
-  html += '</div>';
-  els.mycodeStage.innerHTML = html;
-}
-
-function updateVariablesPanel(variables) {
-  if (!variables || Object.keys(variables).length === 0) {
-    els.mycodeVariables.innerHTML = '<div class="stage-placeholder"><p>No variables</p></div>';
-    els.varCountMycode.textContent = '0';
-    return;
-  }
-  
-  var displayVars = [];
-  for (var key in variables) {
-    if (variables.hasOwnProperty(key) && !key.startsWith('_') && key !== 'self') {
-      displayVars.push([key, variables[key]]);
-    }
-  }
-  
-  els.varCountMycode.textContent = displayVars.length;
-  
-  var html = '';
-  displayVars.forEach(function(pair) {
-    var name = pair[0];
-    var value = pair[1];
-    
-    var valClass = 'var-value';
-    var displayVal = formatValue(value);
-    
-    if (Array.isArray(value)) valClass += ' array';
-    else if (typeof value === 'number') valClass += ' number';
-    else if (typeof value === 'string') valClass += ' string';
-    
-    html += 
-      '<div class="variable-card">' +
-        '<div class="var-name">' + escapeHtml(name) + '</div>' +
-        '<div class="' + valClass + '">' + escapeHtml(displayVal) + '</div>' +
-      '</div>';
-  });
-  
-  els.mycodeVariables.innerHTML = html;
-}
-
-function updateStepsPanel() {
-  if (executionSteps.length === 0) {
-    els.mycodeSteps.innerHTML = '<div class="stage-placeholder"><p>No steps yet</p></div>';
-    els.stepCountMycode.textContent = '0 steps';
-    return;
-  }
-  
-  els.stepCountMycode.textContent = executionSteps.length + ' steps';
-  
-  var html = '';
-  executionSteps.forEach(function(step, index) {
-    var isCurrent = index === currentStepIndex;
-    var status = isCurrent ? 'active' : (index < currentStepIndex ? 'completed' : 'pending');
-    
-    html += 
-      '<div class="step-detail ' + status + '" data-step="' + index + '">' +
-        '<div class="step-detail-header">' +
-          '<span class="step-line">Line ' + (step.line || '?') + '</span>' +
-          '<span class="step-type">' + (step.function ? 'in ' + step.function : '') + '</span>' +
-        '</div>';
-    
-    if (step.variables && Object.keys(step.variables).length > 0) {
-      html += '<div class="step-vars">';
-      var count = 0;
-      for (var k in step.variables) {
-        if (step.variables.hasOwnProperty(k) && count < 5) {
-          var v = step.variables[k];
-          html += '<span class="step-var">' + escapeHtml(k) + ' = ' + escapeHtml(formatValue(v)) + '</span>';
-          count++;
-        }
-      }
-      html += '</div>';
-    }
-    
-    html += 
-        '<div class="step-message">' + escapeHtml(step.message || 'Executing...') + '</div>' +
-      '</div>';
-  });
-  
-  els.mycodeSteps.innerHTML = html;
-  
-  if (currentStepIndex >= 0) {
-    var current = '.step-detail[data-step="' + currentStepIndex + '"]';
-    var el = document.querySelector(current);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
-}
-
-function updateStepsPanelHighlight(currentStep) {
-  var items = document.querySelectorAll('.step-detail');
-  items.forEach(function(item, index) {
-    item.classList.remove('active', 'completed', 'pending');
-    if (index < currentStep) item.classList.add('completed');
-    else if (index === currentStep) item.classList.add('active');
-    else item.classList.add('pending');
-  });
-}
-
-function addConsoleLine(type, text) {
-  var placeholder = document.querySelector('.stage-placeholder', els.consoleBody);
-  if (placeholder) placeholder.remove();
-  
-  var line = document.createElement('div');
-  line.className = 'console-line';
-  
-  if (type === 'stdout') {
-    line.innerHTML = '<span class="console-prompt">></span> <span class="console-output">' + escapeHtml(text) + '</span>';
-  } else if (type === 'stderr') {
-    line.innerHTML = '<span class="console-prompt">!</span> <span class="console-error">' + escapeHtml(text) + '</span>';
-  } else if (type === 'step') {
-    line.innerHTML = '<span class="console-step">' + escapeHtml(text) + '</span>';
-  } else {
-    line.innerHTML = '<span class="console-return">' + escapeHtml(text) + '</span>';
-  }
-  
-  els.consoleBody.appendChild(line);
-  els.consoleBody.scrollTop = els.consoleBody.scrollHeight;
-}
-
-function clearConsole() {
-  els.consoleBody.innerHTML = '<div class="stage-placeholder"><p>Console cleared</p></div>';
-}
-
-// ========================================
-// Templates
-// ========================================
-
 function renderTemplates() {
-  var html = '';
-  TEMPLATES.forEach(function(template, index) {
-    html += 
-      '<div class="template-card" data-index="' + index + '" tabindex="0" role="button">' +
-        '<div class="template-title">' + escapeHtml(template.title) + '</div>' +
-        '<div class="template-desc">' + escapeHtml(template.description) + '</div>' +
-      '</div>';
-  });
-  
-  els.templateList.innerHTML = html;
-  
-  var cards = document.querySelectorAll('.template-card');
-  cards.forEach(function(card) {
-    card.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        card.click();
-      }
+  if (!els.templateList) return;
+  const list = TEMPLATES[currentLang] || [];
+  els.templateList.innerHTML = list.map((code, i) => {
+    const firstLine = code.split('\n').find((l) => l.trim() && !l.trim().startsWith('//') && !l.trim().startsWith('#')) || 'Sample ' + (i + 1);
+    return '<div class="template-card" data-idx="' + i + '"><div class="template-title">Sample ' + (i + 1) + '</div><div class="template-desc">' + escapeHtml(firstLine.trim().slice(0, 70)) + '</div></div>';
+  }).join('');
+  $$('.template-card', els.templateList).forEach((card) => {
+    card.addEventListener('click', () => {
+      const code = list[parseInt(card.dataset.idx, 10)];
+      buffers[currentLang] = code;
+      els.codeEditor.value = code;
+      closeTemplates();
     });
   });
-}
-
-function loadTemplate(index) {
-  var template = TEMPLATES[index];
-  if (!template) return;
-  
-  els.codeEditor.value = template.code;
-  els.codeEditor.style.height = 'auto';
-  els.codeEditor.style.height = Math.min(els.codeEditor.scrollHeight, 500) + 'px';
-  
-  var inputs = {
-    'Bubble Sort': '[5, 2, 9, 1, 5, 6]',
-    'Binary Search': '[1, 3, 5, 7, 9, 11, 13]\n7',
-    'Kadane\'s Algorithm': '[-2, 1, -3, 4, -1, 2, 1, -5, 4]',
-    'Two Sum': '[2, 7, 11, 15]\n9',
-    'Merge Sort': '[5, 2, 9, 1, 5, 6]',
-    'DFS Graph Traversal': '',
-    'Linked List Reverse': '[1, 2, 3, 4, 5]',
-    'Dynamic Programming - Fibonacci': ''
-  };
-  
-  els.inputEditor.value = inputs[template.title] || '';
 }
 
 function closeTemplates() {
-  els.templatesModal.style.display = 'none';
-  els.modalOverlay.style.display = 'none';
+  if (els.templatesModal) els.templatesModal.style.display = 'none';
+  if (els.modalOverlay) els.modalOverlay.style.display = 'none';
 }
 
-// ========================================
-// Code Formatting (basic)
-// ========================================
+function init() {
+  els.codeEditor.value = buffers.python;
 
-function formatCode() {
-  var lines = els.codeEditor.value.split('\n');
-  var indentLevel = 0;
-  var formatted = lines.map(function(line) {
-    var trimmed = line.trim();
-    if (!trimmed) return '';
-    
-    if (trimmed.match(/^(else|elif|except|finally|elif)\b/)) {
-      indentLevel = Math.max(0, indentLevel - 1);
-    }
-    
-    var result = '    '.repeat(indentLevel) + trimmed;
-    
-    if (trimmed.endsWith(':')) {
-      indentLevel++;
-    }
-    
-    if (trimmed.match(/^(return|break|continue|pass|raise)\b/)) {
-      indentLevel = Math.max(0, indentLevel - 1);
-    }
-    
-    return result;
+  els.languageSelect?.addEventListener('change', (e) => setLanguage(e.target.value));
+  els.runBtn?.addEventListener('click', runCode);
+  els.formatCode?.addEventListener('click', () => {
+    // Basic cleanup only (labelled honestly): trim trailing spaces per line.
+    els.codeEditor.value = els.codeEditor.value.split('\n').map((l) => l.replace(/\s+$/, '')).join('\n');
   });
-  
-  els.codeEditor.value = formatted.join('\n');
-}
+  els.templatesBtn?.addEventListener('click', () => {
+    if (els.templatesModal) els.templatesModal.style.display = 'block';
+    if (els.modalOverlay) els.modalOverlay.style.display = 'block';
+  });
+  els.closeTemplates?.addEventListener('click', closeTemplates);
+  els.modalOverlay?.addEventListener('click', closeTemplates);
+  els.clearConsole?.addEventListener('click', () => { if (els.consoleBody) els.consoleBody.innerHTML = ''; });
+  els.resetVizView?.addEventListener('click', () => { if (els.mycodeStage) els.mycodeStage.scrollLeft = 0; });
+  els.dismissError?.addEventListener('click', hideError);
 
-// ========================================
-// Error Handling
-// ========================================
-
-function showError(title, message, traceback) {
-  els.errorTitle.textContent = title;
-  els.errorMessage.textContent = message;
-  
-  if (traceback) {
-    var traceHtml = '<strong>Traceback:</strong><br>';
-    traceback.forEach(function(frame) {
-      traceHtml += 'File "' + frame.file + '", line ' + frame.line + ', in ' + frame.function + '<br>';
+  $$('.viz-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      $$('.viz-tab').forEach((t) => { t.classList.toggle('active', t === tab); t.setAttribute('aria-selected', String(t === tab)); });
+      const target = tab.dataset.tab;
+      const map = { visualize: 'panelVisualize', steps: 'panelSteps', console: 'panelConsole' };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = $id(id);
+        if (el) el.classList.toggle('active', key === target);
+      });
     });
-    els.errorTrace.innerHTML = traceHtml;
-    els.errorTrace.style.display = 'block';
-  } else {
-    els.errorTrace.style.display = 'none';
-  }
-  
-  els.errorPanel.classList.remove('hidden');
-  
-  setTimeout(function() {
-    els.errorPanel.classList.add('hidden');
-  }, 10000);
+  });
+
+  els.mcPrev?.addEventListener('click', () => player && player.prev());
+  els.mcNext?.addEventListener('click', () => player && player.next());
+  els.mcPlay?.addEventListener('click', () => {
+    if (!player) return;
+    if (player.isPlaying) player.pause();
+    else player.play();
+  });
+  els.mcReset?.addEventListener('click', () => player && player.reset());
+
+  document.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!player) return;
+    if (e.key === 'ArrowRight') player.next();
+    else if (e.key === 'ArrowLeft') player.prev();
+    else if (e.key === ' ') { e.preventDefault(); player.togglePlay(); }
+  });
+
+  setLanguage('python');
+  loadPyodideOnce().catch(() => setStatus('error', 'Pyodide failed to load — check connection'));
 }
 
-// ========================================
-// Pointer Colors (shared)
-// ========================================
-
-function getPointerColor(index) {
-  var colors = ['#a855f7', '#f97316', '#06b6d4', '#eab308'];
-  return colors[index % colors.length];
-}
-
-// ========================================
-// Cleanup on Unload
-// ========================================
-
-window.addEventListener('beforeunload', function() {
-  if (pyodideWorker) {
-    pyodideWorker.postMessage({ type: 'terminate' });
-    pyodideWorker.terminate();
-  }
-});
-
-// ========================================
-// Initialize
-// ========================================
-
-document.addEventListener('DOMContentLoaded', init);
-
-// Export for debugging
-window.DSA = window.DSA || {};
-window.DSA.mycode = { 
-  worker: function() { return pyodideWorker; },
-  executionSteps: function() { return executionSteps; }
-};
+init();

@@ -15,6 +15,7 @@ class AnimationPlayer extends EventEmitter {
     this.playTimer = null;
     this.baseDelay = 800; // ms per step at 1x speed
     this.maxSteps = 500;
+    this.compressLimit = options.compressLimit || 16; // lessons: 16 key steps; My Code traces may pass more
     
     // Callbacks
     this.onStepChange = options.onStepChange || (() => {});
@@ -178,7 +179,7 @@ class AnimationPlayer extends EventEmitter {
    */
   compressSteps(steps) {
     if (!steps.length) return steps;
-    const MAX = 16;
+    const MAX = this.compressLimit || 16;
     // 1) Merge compare -> swap/decision pairs
     const merged = [];
     for (let i = 0; i < steps.length; i++) {

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="DSA Learning - Run and visualize your own Python code">
+  <meta name="description" content="DSA Learning - My Code: paste Java, C++ or Python, run it, and (Python) watch a step-by-step traced visualization with tutor explanations">
   <title>DSA Learning - My Code</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lesson.css">
+  <link rel="stylesheet" href="css/lesson.css?v=20241223_13">
   <style>
     /* My Code specific styles */
     .mycode-container {
@@ -365,6 +365,17 @@
     .status-dot.ready { background: var(--success); }
     .status-dot.loading { background: var(--warning); animation: pulse 1s infinite; }
     .status-dot.error { background: var(--danger); }
+
+    /* My Code traced visualization boxes */
+    .mc-boxes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 6px 0; }
+    .mc-boxes-label { width: 100%; text-align: center; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px; }
+    .mc-box { min-width: 54px; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 8px 6px; background: var(--card); font-family: var(--font-mono); }
+    .mc-box .mc-idx { display: block; font-size: 0.65rem; color: var(--text-dim); }
+    .mc-box .mc-val { display: block; font-size: 1rem; font-weight: 700; color: var(--text); margin-top: 2px; word-break: break-all; }
+    .mc-box.mc-changed { border-color: var(--primary); background: rgba(59,130,246,.16); }
+    .mc-box.mc-changed .mc-val { color: var(--primary); }
+    .mc-entry { font-family: var(--font-mono); font-size: 0.85rem; border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; background: var(--card); }
+    .mc-entry b { color: var(--primary); }
     
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
   </style>
@@ -381,6 +392,8 @@
           <label>Language</label>
           <select id="languageSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; background: var(--bg); border-color: var(--border); color: var(--text);">
             <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
           </select>
           <div class="toolbar-divider"></div>
           <button class="btn btn-secondary btn-sm" id="formatCode" title="Format code">
@@ -419,6 +432,13 @@
       
       <!-- Visualize Panel -->
       <div class="viz-panel active min-height" id="panelVisualize" role="tabpanel">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="mcPrev" disabled>◀ Prev</button>
+          <button class="btn btn-primary btn-sm" id="mcPlay" disabled>▶ Play</button>
+          <button class="btn btn-secondary btn-sm" id="mcNext" disabled>Next ▶</button>
+          <button class="btn btn-ghost btn-sm" id="mcReset" disabled>↺ Reset</button>
+          <span id="mcStepInfo" style="font-size:0.8rem;color:var(--text-muted);">Run your code, then step through it</span>
+        </div>
         <div class="mycode-stage">
           <div class="stage-header">
             <span class="stage-title">Execution Visualization</span>
@@ -436,6 +456,12 @@
           </div>
         </div>
         
+        <!-- Tutor Explanation Panel -->
+        <div class="tutor-box" style="margin-top:0;">
+          <div class="tutor-head">🧑‍🏫 Tutor Explanation — what just happened &amp; why</div>
+          <div id="tutorMsg"><p style="margin:0;">Run your code (Python gets full step tracing; Java/C++ run with a structure breakdown).</p></div>
+        </div>
+
         <!-- Variables Panel -->
         <div class="mycode-variables panel" style="max-height: 300px;">
           <div class="panel-header">
@@ -508,6 +534,7 @@
   <div id="modalOverlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1999; display: none;"></div>
   
   <!-- Scripts -->
-  <script type="module" src="js/mycode.js"></script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+  <script type="module" src="js/mycode.js?v=20241223_4"></script>
 </body>
 </html>
