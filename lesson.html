@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/lesson.css?v=20241223_15">
+  <link rel="stylesheet" href="css/lesson.css?v=20241223_16">
 </head>
 <body>
   <div class="lesson-container ref-layout">
@@ -22,6 +22,10 @@
       </div>
       <div class="header-actions">
         <button class="btn btn-ghost btn-sm" id="themeToggle" title="Toggle light/dark">🌗 Theme</button>
+        <select id="printThemeSelect" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 0.75rem; background: var(--bg); border-color: var(--border); color: var(--text);" title="Print theme: white or dark PDF">
+          <option value="white">🖨 White PDF</option>
+          <option value="dark">🖨 Dark PDF</option>
+        </select>
         <button class="btn btn-ghost btn-sm" id="printBtn" title="Print / save these notes">🖨 Print</button>
         <a href="index.html" class="btn btn-secondary btn-sm">← Home</a>
         <a href="mycode.html" class="btn btn-ghost btn-sm">My Code</a>
@@ -55,6 +59,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 19 21 12 13 5"/><line x1="9" y1="5" x2="9" y2="19"/></svg>
                 </button>
                 <button class="btn btn-secondary" id="btnReset" title="Reset (R)" aria-label="Reset">↺ Reset</button>
+                <button class="btn btn-secondary" id="voiceToggleBtn" title="Voice explanation while playing (soft female voice)">🔊 Voice ON</button>
               </div>
               <div class="control-group">
                 <span class="step-counter" id="stepCounter"><span id="currentStep">0</span> / <span id="totalSteps">0</span></span>
@@ -100,7 +105,6 @@
           <section class="panel message-panel" id="messagePanel">
             <div class="panel-header" style="padding:8px 14px;">
               <span>What Happened &amp; Why</span>
-              <button class="btn btn-ghost btn-sm" id="speakBtn" title="Listen to this step">🔊 Listen</button>
               <span id="phaseChip" class="phase-chip">—</span>
             </div>
             <div class="panel-body" id="messageBody" style="padding:10px 14px;"></div>
@@ -195,6 +199,6 @@
     </footer>
   </div>
 
-  <script type="module" src="js/lesson.js?v=20241223_27"></script>
+  <script type="module" src="js/lesson.js?v=20241223_29"></script>
 </body>
 </html>

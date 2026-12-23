@@ -431,24 +431,104 @@ document.addEventListener('DOMContentLoaded', () => {
 // Read-aloud tutor (browser speech synthesis, free, no server)
 // ========================================
 
+let cachedVoice = null;
+
+function pickFemaleVoice() {
+  if (cachedVoice) return cachedVoice;
+  try {
+    const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    if (!voices.length) return null;
+    const prefs = ['neerja', 'zira', 'jenny', 'aria', 'samantha', 'veena', 'kavya', 'priya', 'heera', 'google uk english female', 'karen', 'moira', 'fiona', 'serena', 'allison', 'joanna', 'amy', 'emma', 'ava', 'female'];
+    for (const p of prefs) {
+      const v = voices.find((x) => (x.name || '').toLowerCase().includes(p));
+      if (v) { cachedVoice = v; return v; }
+    }
+    cachedVoice =
+      voices.find((x) => /^en[-_]IN/i.test(x.lang || '')) ||
+      voices.find((x) => /^en/i.test(x.lang || '')) ||
+      voices[0];
+    return cachedVoice;
+  } catch { return null; }
+}
+
+try {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => { cachedVoice = null; };
+  }
+} catch {}
+
 function speakText(text) {
   try {
     if (!('speechSynthesis' in window)) return false;
     if (window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
-      return false;
     }
     const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
     if (!clean) return false;
     const u = new SpeechSynthesisUtterance(clean);
-    u.rate = 0.95;
+    u.rate = 0.88;   // slower, softer delivery
+    u.pitch = 1.12;  // gentle lift (soft female system voice)
+    const voice = pickFemaleVoice();
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
     window.speechSynthesis.speak(u);
     return true;
   } catch { return false; }
 }
 
+// Build a simple, visualization-first narration for one step (NOT a reading
+// of the algorithm-steps list): what the boxes/data look like now, what changed,
+// then the step's own short message + first why-sentence in plain words.
+function narrationForStep(step, prevStep) {
+  if (!step) return '';
+  const parts = [];
+  const d = step.data;
+  if (d && Array.isArray(d.array) && d.array.length) {
+    const name = d.varName || 'array';
+    const shown = d.array.slice(0, 12).map((v) => (v && typeof v === 'object' ? '…' : String(v))).join(', ');
+    parts.push('Watch the boxes. ' + name + ' is now [' + shown + (d.array.length > 12 ? ', and more' : '') + '].');
+    if (prevStep && prevStep.data && Array.isArray(prevStep.data.array) && prevStep.data.varName === d.varName) {
+      const changed = [];
+      d.array.forEach((v, i) => {
+        if (JSON.stringify(v) !== JSON.stringify(prevStep.data.array[i])) changed.push(i);
+      });
+      if (changed.length) parts.push('Position' + (changed.length > 1 ? 's' : '') + ' ' + changed.join(' and ') + ' changed.');
+    }
+  } else if (d && d.type === 'grid' && Array.isArray(d.grid)) {
+    parts.push('Watch the grid. The highlighted cells show where the search is right now.');
+  } else if (d && d.type === 'map' && Array.isArray(d.entries) && d.entries.length) {
+    parts.push('Watch the map. ' + d.entries.slice(0, 5).map(([k, v]) => String(k) + ' is ' + String(v)).join(', ') + '.');
+  } else if (d && d.type === 'boxes' && Array.isArray(d.items) && d.items.length) {
+    parts.push('Watch the boxes: ' + d.items.slice(0, 5).map(([l, v]) => String(l) + ' is ' + String(v)).join(', ') + '.');
+  }
+  const msg = String(step.message || '').replace(/\s+/g, ' ').trim();
+  if (msg && !/^line \d+ executed/i.test(msg)) parts.push(msg.endsWith('.') ? msg : msg + '.');
+  const why = String(step.description || '').replace(/\s+/g, ' ').trim().split('. ')[0];
+  if (why && why !== msg) parts.push(why.endsWith('.') ? why : why + '.');
+  return parts.join(' ');
+}
+
 function stopSpeaking() {
   try { window.speechSynthesis?.cancel(); } catch {}
+}
+
+// ========================================
+// Print theme (white / dark PDF) — select + print button wiring
+// ========================================
+
+function wirePrintControls(selectEl, btnEl) {
+  if (!selectEl || !btnEl) return;
+  try {
+    const saved = localStorage.getItem('dsa_print_theme');
+    if (saved) selectEl.value = saved;
+    else selectEl.value = document.documentElement.dataset.theme === 'light' ? 'white' : 'dark';
+  } catch {}
+  selectEl.addEventListener('change', () => {
+    try { localStorage.setItem('dsa_print_theme', selectEl.value); } catch {}
+  });
+  btnEl.addEventListener('click', () => {
+    document.documentElement.classList.toggle('print-dark', selectEl.value === 'dark');
+    window.print();
+  });
 }
 
 // ========================================
@@ -466,11 +546,11 @@ window.DSA.utils = {
   debounce, throttle,
   highlightCode, escapeHtml,
   makePanelMovable,
-  toggleTheme, speakText, stopSpeaking,
+  toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, wirePrintControls,
   EventEmitter
 };
 
 export { $, $$, createElement, html, getUrlParam, setUrlParam, storage,
   formatNumber, formatArray, formatValue, formatTime,
   getPointerColor, getPointerLabel, animate, stagger,
-  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, EventEmitter };
+  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, wirePrintControls, EventEmitter };

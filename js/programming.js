@@ -6,7 +6,7 @@
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
 import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage } from './common.js?v=20241223_4';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage, narrationForStep, wirePrintControls } from './common.js?v=20241223_6';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 
@@ -15,7 +15,7 @@ let currentLang = 'java';
 let currentSlug = null;
 let player = null;
 let allVarNames = [];
-let currentSpeakText = '';
+let voiceOn = (() => { try { return localStorage.getItem('dsa_voice') !== 'off'; } catch { return true; } })();
 
 const flat = [];
 PROGRAMMING_UNITS.forEach((unit) => {
@@ -300,9 +300,10 @@ function renderCode() {
 // ---------------------------------------------------------------------------
 function onStepChange(state) {
   const { step, currentStep, totalSteps, progress, isAtStart, isAtEnd } = state;
-  currentSpeakText = step ? ((step.message || '') + '. ' + (step.description || '')) : '';
-  stopSpeaking();
-  if (els.speakBtn) els.speakBtn.textContent = '🔊 Listen';
+  if (voiceOn && player && player.isPlaying && step) {
+    const prevStep = currentStep > 0 ? player.steps[currentStep - 1] : null;
+    speakText(narrationForStep(step, prevStep));
+  }
   els.currentStep.textContent = currentStep + 1;
   els.totalSteps.textContent = totalSteps;
   els.progressFill.style.width = (progress * 100) + '%';
@@ -420,7 +421,21 @@ function renderLesson(slug) {
   window.scrollTo(0, 0);
 }
 
+function updateVoiceToggleLabel() {
+  if (!els.voiceToggleBtn) return;
+  els.voiceToggleBtn.textContent = voiceOn ? '🔊 Voice ON' : '🔇 Voice OFF';
+  els.voiceToggleBtn.title = voiceOn ? 'Voice explanation while playing is ON — click to mute (soft female voice)' : 'Voice is OFF — click to turn narration on';
+}
+
 function updatePlayPauseButton(playing) {
+  if (playing) {
+    if (voiceOn && player) {
+      const st = player.getState();
+      if (st && st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
+    }
+  } else {
+    stopSpeaking();
+  }
   if (!els.playIcon) return;
   els.playIcon.style.display = playing ? 'none' : 'block';
   els.pauseIcon.style.display = playing ? 'block' : 'none';
@@ -475,8 +490,9 @@ function init() {
     languageSelect: $('#languageSelect'),
     copyCodeBtn: $('#copyCodeBtn'),
     markUnderstoodBtn: $('#markUnderstoodBtn'),
-    speakBtn: $('#speakBtn'),
+    voiceToggleBtn: $('#voiceToggleBtn'),
     printBtn: $('#printBtn'),
+    printThemeSelect: $('#printThemeSelect'),
     timeComplexity: $('#timeComplexity'),
     spaceComplexity: $('#spaceComplexity'),
     complexityExplain: $('#complexityExplain'),
@@ -540,10 +556,17 @@ function init() {
     storage.set('programming_progress', p);
     refreshUnderstoodButton();
   });
-  els.printBtn?.addEventListener('click', () => window.print());
-  els.speakBtn?.addEventListener('click', () => {
-    const speaking = speakText(currentSpeakText);
-    els.speakBtn.textContent = speaking ? '⏹ Stop' : '🔊 Listen';
+  wirePrintControls(els.printThemeSelect, els.printBtn);
+  els.voiceToggleBtn?.addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    try { localStorage.setItem('dsa_voice', voiceOn ? 'on' : 'off'); } catch {}
+    updateVoiceToggleLabel();
+    if (!voiceOn) {
+      stopSpeaking();
+    } else if (player && player.isPlaying) {
+      const st = player.getState();
+      if (st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
+    }
   });
 
   els.prevLesson?.addEventListener('click', () => {
@@ -570,6 +593,7 @@ function init() {
   // Tier-1 movable panels, same as DSA lessons
   [els.codePanel, $('#stagePanel'), $('#outputPanel'), $('#stepsPanel')].forEach((p) => { if (p) makePanelMovable(p); });
 
+  updateVoiceToggleLabel();
   const params = new URLSearchParams(window.location.search);
   renderLesson(params.get('topic') || flat[0].lesson.slug);
 }

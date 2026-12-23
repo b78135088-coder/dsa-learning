@@ -4,7 +4,7 @@
  */
 
 import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking } from './common.js?v=20241223_4';
+import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, narrationForStep, wirePrintControls } from './common.js?v=20241223_6';
 import { TUTOR_NOTES, SIMPLE_NOTES, COMPLEXITIES } from './topic-data.js?v=20241223_1';
 
 // Dynamically import syllabus with cache busting
@@ -37,7 +37,7 @@ let currentTopic = null;
 let player = null;
 let currentLanguage = 'java';
 let allVarNames = []; // every variable used in this topic, shown from step 1 (— until set)
-let currentSpeakText = ''; // current step text for the 🔊 Listen button
+let voiceOn = (() => { try { return localStorage.getItem('dsa_voice') !== 'off'; } catch { return true; } })(); // 🔊 auto-narration while playing
 
 // ========================================
 // DOM Elements (initialized in init)
@@ -5948,13 +5948,15 @@ async function init() {
     copyCodeBtn: $('#copyCodeBtn'),
     markUnderstoodBtn: $('#markUnderstoodBtn'),
     nextTopicBtn: $('#nextTopicBtn'),
-    speakBtn: $('#speakBtn'),
+    voiceToggleBtn: $('#voiceToggleBtn'),
     printBtn: $('#printBtn'),
+    printThemeSelect: $('#printThemeSelect'),
     complexityExplain: $('#complexityExplain'),
     codePanel: $('#codePanel'),
     codeResizeGrip: $('#codeResizeGrip')
   };
   
+  updateVoiceToggleLabel();
   const topicSlug = getUrlParam('topic') || 'bubble-sort';
   await loadTopic(topicSlug);
   setupEventListeners();
@@ -6396,9 +6398,10 @@ function renderFinal(step, currentStep, totalSteps) {
 
 function onStepChange(state) {
   const { step, currentStep, totalSteps, progress, canGoPrev, canGoNext, isAtStart, isAtEnd } = state;
-  currentSpeakText = step ? ((step.message || '') + '. ' + (step.description || '')) : '';
-  stopSpeaking();
-  if (els.speakBtn) els.speakBtn.textContent = '🔊 Listen';
+  if (voiceOn && player && player.isPlaying && step) {
+    const prevStep = currentStep > 0 ? player.steps[currentStep - 1] : null;
+    speakText(narrationForStep(step, prevStep));
+  }
   els.currentStep.textContent = currentStep + 1;
   els.totalSteps.textContent = totalSteps;
   els.progressFill.style.width = `${progress * 100}%`;
@@ -6985,10 +6988,17 @@ function setupEventListeners() {
     updateTopicProgress(slug, { status: understood ? 'viewed' : 'understood' });
     refreshUnderstoodButton(slug);
   });
-  els.printBtn?.addEventListener('click', () => window.print());
-  els.speakBtn?.addEventListener('click', () => {
-    const speaking = speakText(currentSpeakText);
-    els.speakBtn.textContent = speaking ? '⏹ Stop' : '🔊 Listen';
+  wirePrintControls(els.printThemeSelect, els.printBtn);
+  els.voiceToggleBtn?.addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    try { localStorage.setItem('dsa_voice', voiceOn ? 'on' : 'off'); } catch {}
+    updateVoiceToggleLabel();
+    if (!voiceOn) {
+      stopSpeaking();
+    } else if (player && player.isPlaying) {
+      const st = player.getState();
+      if (st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
+    }
   });
   window.addEventListener('resize', debounce(() => {}, 250));
   setupCodePanelDragResize();
@@ -7012,7 +7022,21 @@ function setupKeyboardShortcuts() {
   });
 }
 
+function updateVoiceToggleLabel() {
+  if (!els.voiceToggleBtn) return;
+  els.voiceToggleBtn.textContent = voiceOn ? '🔊 Voice ON' : '🔇 Voice OFF';
+  els.voiceToggleBtn.title = voiceOn ? 'Voice explanation while playing is ON — click to mute (soft female voice)' : 'Voice is OFF — click to turn narration on';
+}
+
 function updatePlayPauseButton(isPlaying) {
+  if (isPlaying) {
+    if (voiceOn && player) {
+      const st = player.getState();
+      if (st && st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
+    }
+  } else {
+    stopSpeaking();
+  }
   if (isPlaying) { els.playIcon.style.display = 'none'; els.pauseIcon.style.display = 'block'; els.btnPlayPause.setAttribute('aria-label', 'Pause'); els.btnPlayPause.title = 'Pause (Space)'; if (els.playLabel) els.playLabel.textContent = 'Pause'; }
   else { els.playIcon.style.display = 'block'; els.pauseIcon.style.display = 'none'; els.btnPlayPause.setAttribute('aria-label', 'Play'); els.btnPlayPause.title = 'Play (Space)'; if (els.playLabel) els.playLabel.textContent = 'Play'; }
 }

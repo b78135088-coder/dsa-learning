@@ -1298,6 +1298,24 @@ body {
   .steps-panel-compact .panel-body { max-height: none !important; }
 }
 
+/* Dark PDF option (html.print-dark, set by the print-theme select before printing) */
+@media print {
+  :root.print-dark {
+    color-scheme: dark;
+    --bg: #0d1017;
+    --card: #171a21;
+    --card-hover: #1d222d;
+    --border: #2a2f3a;
+    --border-light: #3a3f4a;
+    --text: #e8eaed;
+    --text-muted: #8b919a;
+    --text-dim: #5a6068;
+  }
+  :root.print-dark body { background: #0d1017 !important; color: #e8eaed !important; }
+  :root.print-dark .panel { border-color: var(--border); }
+  :root.print-dark .approach-panel { background: linear-gradient(135deg, #1e1b4b, #172554); }
+}
+
 /* Revision flashcards */
 .fc-stage { perspective: 1200px; max-width: 760px; margin: 18px auto; }
 .fc-card { position: relative; width: 100%; min-height: 320px; transition: transform .5s; transform-style: preserve-3d; cursor: pointer; }
