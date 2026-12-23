@@ -23,6 +23,11 @@ class AnimationPlayer extends EventEmitter {
     this.onPause = options.onPause || (() => {});
     this.onComplete = options.onComplete || (() => {});
     this.onReset = options.onReset || (() => {});
+    // Optional: (state) => ms to hold the current step (voice-paced playback).
+    // When supplied, playback waits for the step's narration instead of
+    // advancing on the fixed interval (used by DSA/Programming tutor voice).
+    this.stepDelayFn = options.stepDelayFn || null;
+    this._endHoldStep = -1; // step index whose final narration hold already ran
   }
 
   /**
@@ -167,6 +172,7 @@ class AnimationPlayer extends EventEmitter {
     
     // Show first step immediately so code/variables/visualization are present on open
     this.currentStep = this.steps.length > 0 ? 0 : -1;
+    this._endHoldStep = -1;
     this.isPlaying = false;
     this._interacted = false;
     this.emit('stepsLoaded', this.steps);
@@ -303,6 +309,7 @@ class AnimationPlayer extends EventEmitter {
   goTo(stepIndex) {
     const clampedIndex = Math.max(0, Math.min(stepIndex, this.steps.length - 1));
     if (clampedIndex === this.currentStep) return false;
+    this._endHoldStep = -1;
 
     // Any manual stepping (Next/Prev/Play/slider/step-list) switches Output
     // from the full preview to the step-by-step build-up.
@@ -340,6 +347,7 @@ class AnimationPlayer extends EventEmitter {
    */
   reset() {
     this.pause();
+    this._endHoldStep = -1;
     this.currentStep = 0;
     // Back to the untouched state: Output shows the full preview again.
     this._interacted = false;
@@ -399,15 +407,32 @@ class AnimationPlayer extends EventEmitter {
    */
   scheduleNext() {
     if (!this.isPlaying) return;
-    
+
+    // Voice-paced playback: hold the current step until its narration has
+    // been spoken (stepDelayFn supplies the hold), Code Trace scene-style.
+    let voiceHold = 0;
+    if (this.stepDelayFn) {
+      try { voiceHold = Math.max(0, Number(this.stepDelayFn(this.getState())) || 0); } catch { voiceHold = 0; }
+    }
+    const delay = Math.max(this.baseDelay / this.speed, voiceHold);
+
     if (this.currentStep >= this.steps.length - 1) {
+      if (voiceHold > 0 && this._endHoldStep !== this.currentStep) {
+        // Let the final step's narration finish before completing — onComplete
+        // stops speech in the lesson pages, so completing now would cut it off.
+        this._endHoldStep = this.currentStep;
+        this.playTimer = setTimeout(() => {
+          this.playTimer = null;
+          if (this.isPlaying) this.scheduleNext();
+        }, delay);
+        return;
+      }
       this.pause();
       this.emit('complete', this.getState());
       this.onComplete(this.getState());
       return;
     }
-    
-    const delay = this.baseDelay / this.speed;
+
     this.playTimer = setTimeout(() => {
       if (this.isPlaying) {
         this.next();

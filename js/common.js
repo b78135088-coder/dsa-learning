@@ -457,54 +457,229 @@ try {
   }
 } catch {}
 
-function speakText(text) {
+function speakText(text, rateOverride) {
   try {
     if (!('speechSynthesis' in window)) return false;
-    if (window.speechSynthesis.speaking) {
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
       window.speechSynthesis.cancel();
     }
-    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1600);
     if (!clean) return false;
-    const u = new SpeechSynthesisUtterance(clean);
-    u.rate = 0.88;   // slower, softer delivery
-    u.pitch = 1.12;  // gentle lift (soft female system voice)
+    const rate = rateOverride > 0 ? rateOverride : 0.82; // slow tutor pace by default
     const voice = pickFemaleVoice();
-    if (voice) { u.voice = voice; u.lang = voice.lang; }
-    window.speechSynthesis.speak(u);
+    // Queue sentence by sentence: one idea per utterance, natural pauses
+    // between sentences, and short chunks avoid the long-utterance cutoff.
+    const chunks = clean.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [clean];
+    chunks.forEach((chunk) => {
+      const t = chunk.trim();
+      if (!t) return;
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = rate;
+      u.pitch = 1.1; // gentle lift (soft female system voice)
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      window.speechSynthesis.speak(u);
+    });
     return true;
   } catch { return false; }
 }
 
-// Build a simple, visualization-first narration for one step (NOT a reading
-// of the algorithm-steps list): what the boxes/data look like now, what changed,
-// then the step's own short message + first why-sentence in plain words.
-function narrationForStep(step, prevStep) {
-  if (!step) return '';
-  const parts = [];
-  const d = step.data;
-  if (d && Array.isArray(d.array) && d.array.length) {
-    const name = d.varName || 'array';
-    const shown = d.array.slice(0, 12).map((v) => (v && typeof v === 'object' ? '…' : String(v))).join(', ');
-    parts.push('Watch the boxes. ' + name + ' is now [' + shown + (d.array.length > 12 ? ', and more' : '') + '].');
-    if (prevStep && prevStep.data && Array.isArray(prevStep.data.array) && prevStep.data.varName === d.varName) {
-      const changed = [];
-      d.array.forEach((v, i) => {
-        if (JSON.stringify(v) !== JSON.stringify(prevStep.data.array[i])) changed.push(i);
-      });
-      if (changed.length) parts.push('Position' + (changed.length > 1 ? 's' : '') + ' ' + changed.join(' and ') + ' changed.');
-    }
-  } else if (d && d.type === 'grid' && Array.isArray(d.grid)) {
-    parts.push('Watch the grid. The highlighted cells show where the search is right now.');
-  } else if (d && d.type === 'map' && Array.isArray(d.entries) && d.entries.length) {
-    parts.push('Watch the map. ' + d.entries.slice(0, 5).map(([k, v]) => String(k) + ' is ' + String(v)).join(', ') + '.');
-  } else if (d && d.type === 'boxes' && Array.isArray(d.items) && d.items.length) {
-    parts.push('Watch the boxes: ' + d.items.slice(0, 5).map(([l, v]) => String(l) + ' is ' + String(v)).join(', ') + '.');
+// Speech rate follows the player's speed slider, within a calm tutor range.
+function speechRateForSpeed(speed) {
+  const s = Math.max(0.5, Math.min(1.5, Number(speed) || 1));
+  return Math.max(0.68, Math.min(1.18, Math.round(0.82 * s * 100) / 100));
+}
+
+// Rough spoken duration of a narration, used to hold each step while it speaks
+// (Code Trace scene timing: visuals wait for the voice, not the other way).
+function estimateSpeechMs(text, rate) {
+  const r = rate > 0 ? rate : 0.82;
+  const str = String(text || '');
+  const words = str.trim().split(/\s+/).filter(Boolean).length;
+  const sentences = (str.match(/[.!?]+/g) || []).length;
+  return Math.round(words * (60000 / (150 * r)) + sentences * 180);
+}
+
+// Tutor narration for one step, Code Trace style: the voice states the ACTION
+// (executing code line -> what the code does -> what changed -> new output),
+// while the on-screen Step Logic panel states the WHY (first description
+// sentence is included here only as the short reason). One idea per sentence,
+// operators spoken in words, no "watch the boxes" filler, no whole-array dumps.
+function spokenClean(text) {
+  return String(text || '')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/!==/g, ' is not strictly equal to ')
+    .replace(/===/g, ' is strictly equal to ')
+    .replace(/==/g, ' is equal to ')
+    .replace(/!=/g, ' is not equal to ')
+    .replace(/<=/g, ' is less than or equal to ')
+    .replace(/>=/g, ' is greater than or equal to ')
+    .replace(/&&/g, ' and ')
+    .replace(/\|\|/g, ' or ')
+    .replace(/->/g, ' gives ')
+    .replace(/=>/g, ' gives ')
+    .replace(/\+=/g, ' plus equals ')
+    .replace(/-=/g, ' minus equals ')
+    .replace(/\*=/g, ' times equals ')
+    .replace(/\s\*\s/g, ' times ')
+    .replace(/\+\+/g, ' increment ')
+    .replace(/--/g, ' decrement ')
+    .replace(/\s%\s/g, ' modulo ')
+    .replace(/</g, ' is less than ')
+    .replace(/>/g, ' is greater than ')
+    .replace(/_/g, ' ')
+    .replace(/\.\.\./g, ' and more ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,!?])/g, '$1')
+    .trim();
+}
+
+function splitSentences(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const parts = clean.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [clean];
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+function spokenValue(v) {
+  if (v === null) return 'null';
+  if (v === undefined) return '';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'number') return String(v);
+  if (typeof v === 'string') return v.length > 40 ? v.slice(0, 40) : v;
+  if (Array.isArray(v)) {
+    if (!v.length) return 'an empty list';
+    if (v.length <= 6) return '[' + v.map((x) => spokenValue(x)).join(', ') + ']';
+    return 'a list starting with ' + v.slice(0, 3).map((x) => spokenValue(x)).join(', ');
   }
-  const msg = String(step.message || '').replace(/\s+/g, ' ').trim();
-  if (msg && !/^line \d+ executed/i.test(msg)) parts.push(msg.endsWith('.') ? msg : msg + '.');
-  const why = String(step.description || '').replace(/\s+/g, ' ').trim().split('. ')[0];
-  if (why && why !== msg) parts.push(why.endsWith('.') ? why : why + '.');
-  return parts.join(' ');
+  return '';
+}
+
+function narrationForStep(step, prevStep, codeText) {
+  if (!step) return '';
+  const items = []; // {s, pri} — pri: 4=core (code/action/output), 3=why, 2=state, 1=intro/data filler; lowest pri trims first
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const push = (raw, pri) => {
+    let s = spokenClean(raw);
+    if (!s) return;
+    if (s.length > 240) {
+      const cut = s.slice(0, 240);
+      s = (cut.slice(0, cut.lastIndexOf(' ')) || cut).trim();
+    }
+    if (!/[.!?]$/.test(s)) s += '.';
+    const key = norm(s);
+    if (key.length < 3) return;
+    if (items.some((it) => norm(it.s) === key)) return;
+    const p = (pri === false || pri === undefined) ? 4 : (pri === true ? 2 : pri);
+    items.push({ s, pri: p });
+  };
+
+  const ct = String(codeText || '').replace(/\s+/g, ' ').trim();
+  if (ct) step._spokenCode = ct;
+  const prevCode = prevStep && prevStep._spokenCode ? prevStep._spokenCode : '';
+
+  // 1) Opening beat (first step only)
+  if (!prevStep) {
+    const d0 = step.data;
+    if (d0 && Array.isArray(d0.array) && d0.array.length) {
+      push('Let us trace the code. We start with ' + (d0.varName || 'the array') + ' holding [' + d0.array.slice(0, 8).map((v) => spokenValue(v)).join(', ') + (d0.array.length > 8 ? ', and more' : '') + ']', 1);
+    } else {
+      push('Let us trace the code step by step.', 1);
+    }
+  }
+
+  // 2) Executing code line — only when the highlight moved to a new line
+  const codeMeaningful = ct.replace(/[;{}()[\]]/g, '').trim().length >= 3;
+  if (codeMeaningful && ct !== prevCode) {
+    const codeSpoken = spokenClean(ct.replace(/[;{}]+\s*$/, ''));
+    if (codeSpoken) push('Now the code runs: ' + codeSpoken, false);
+  }
+
+  // 3) Action — the step's own message in teacher words
+  const msgRaw = String(step.message || '').replace(/\s+/g, ' ').trim()
+    .replace(/^(line \d+ executed|executing line \d+|step \d+)[:\s-]*/i, '');
+  const msgSent = splitSentences(msgRaw);
+  if (msgSent.length) {
+    msgSent.slice(0, 2).forEach((s) => push(s, false));
+  } else {
+    const type = String(step.messageType || '').toLowerCase();
+    const hl = Array.isArray(step.highlights) ? step.highlights : [];
+    if (type === 'comparison') push('The code compares the highlighted values.', false);
+    else if (type === 'swap' || hl.includes('swap') || hl.includes('swapping')) push('Now the code swaps those values.', false);
+    else if (type === 'success' || hl.includes('found')) push('The code has found what it was looking for.', false);
+    else if (codeMeaningful) push('Now the code runs this line.', false);
+  }
+
+  // 4) Why — first description sentence only (the panel shows the rest)
+  const descSent = splitSentences(String(step.description || '').replace(/\s+/g, ' ').trim());
+  if (descSent.length) {
+    const first = spokenClean(descSent[0]);
+    const firstKey = norm(first);
+    const already = items.some((it) => {
+      const k = norm(it.s);
+      return k && firstKey && (firstKey.startsWith(k.slice(0, 40)) || k.startsWith(firstKey.slice(0, 40)));
+    });
+    if (!already && first.length >= 18) push(descSent[0], 3);
+  }
+
+  // 5) State — variables that changed in this step, in words
+  if (prevStep) {
+    const prevVars = prevStep.variables || {};
+    const vars = step.variables || {};
+    const changed = Array.isArray(step.varHighlight) && step.varHighlight.length
+      ? step.varHighlight.slice()
+      : Object.keys(vars).filter((k) => JSON.stringify(vars[k]) !== JSON.stringify(prevVars[k]));
+    const actionText = items.map((it) => it.s).join(' ').toLowerCase();
+    const clauses = [];
+    for (const name of changed) {
+      if (clauses.length >= 3) break;
+      const low = String(name).toLowerCase();
+      if (actionText.includes(low + ' =') || actionText.includes(low + ' becomes')) continue;
+      const shown = spokenValue(vars[name]);
+      if (!shown) continue;
+      clauses.push(name + ' becomes ' + shown);
+    }
+    if (clauses.length) push('Now ' + clauses.join(', and '), 2);
+  }
+
+  // 6) Data positions that changed (only the changed spots, never a full dump)
+  const d = step.data;
+  const pd = prevStep && prevStep.data;
+  if (prevStep && d && pd && Array.isArray(d.array) && Array.isArray(pd.array) && (d.varName || '') === (pd.varName || '')) {
+    const changedVars = Array.isArray(step.varHighlight) ? step.varHighlight : [];
+    if (!(d.varName && changedVars.includes(d.varName))) {
+      const idx = [];
+      d.array.forEach((v, i) => { if (JSON.stringify(v) !== JSON.stringify(pd.array[i])) idx.push(i); });
+      const name = d.varName || 'The array';
+      if (idx.length === 1) push(name + ' at position ' + idx[0] + ' becomes ' + spokenValue(d.array[idx[0]]), 1);
+      else if (idx.length === 2) push(name + ' at positions ' + idx[0] + ' and ' + idx[1] + ' change values', 1);
+      else if (idx.length > 2) push('Several positions in ' + name + ' change in this step', 1);
+    }
+  }
+
+  // 7) New output lines — spoken verbatim, exactly when they appear
+  if (step.output) {
+    const accLines = String(step._accOutput || step.output).split('\n').filter(Boolean);
+    const idxs = Array.isArray(step._accHighlight) ? step._accHighlight : [];
+    idxs.slice(0, 2).forEach((i) => {
+      const line = accLines[i];
+      if (line) push('It prints: ' + line, false);
+    });
+  }
+
+  // Keep it tutor-sized past ~48 words: trim lowest-priority sentences first
+  // (data filler, then intro, then state) — why/code/action/output survive.
+  const wordCount = () => items.reduce((n, it) => n + it.s.split(/\s+/).filter(Boolean).length, 0);
+  while (wordCount() > 48) {
+    let worst = -1;
+    items.forEach((it, i) => {
+      if (it.pri >= 4) return;
+      if (worst < 0 || it.pri < items[worst].pri || (it.pri === items[worst].pri && it.s.length > items[worst].s.length)) worst = i;
+    });
+    if (worst < 0) break;
+    items.splice(worst, 1);
+  }
+  return items.map((it) => it.s).join(' ');
 }
 
 function stopSpeaking() {
@@ -546,11 +721,11 @@ window.DSA.utils = {
   debounce, throttle,
   highlightCode, escapeHtml,
   makePanelMovable,
-  toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, wirePrintControls,
+  toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls,
   EventEmitter
 };
 
 export { $, $$, createElement, html, getUrlParam, setUrlParam, storage,
   formatNumber, formatArray, formatValue, formatTime,
   getPointerColor, getPointerLabel, animate, stagger,
-  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, wirePrintControls, EventEmitter };
+  debounce, throttle, highlightCode, escapeHtml, makePanelMovable, toggleTheme, speakText, stopSpeaking, pickFemaleVoice, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls, EventEmitter };

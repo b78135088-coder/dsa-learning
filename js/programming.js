@@ -5,8 +5,8 @@
  * Code (Java/Python/C++, movable/resizable) / Lesson Steps / Complexity / Why.
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
-import { AnimationPlayer } from './player.js?v=20241223_19';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage, narrationForStep, wirePrintControls } from './common.js?v=20241223_6';
+import { AnimationPlayer } from './player.js?v=20241223_20';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, storage, narrationForStep, estimateSpeechMs, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_7';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 import { PROGRAMMING_PRACTICE } from './leetcode-data.js?v=20241223_1';
@@ -299,12 +299,37 @@ function renderCode() {
 // ---------------------------------------------------------------------------
 // Step change (mirrors DSA onStepChange)
 // ---------------------------------------------------------------------------
+function currentCodeTextForStep(step) {
+  try {
+    const lines = inferCodeLines(step);
+    if (!lines.length) return '';
+    const elsLines = $$('.code-line', els.codeEditor);
+    return lines.map((n) => (elsLines[n - 1]?.querySelector('.line-code')?.textContent || elsLines[n - 1]?.textContent || '')).filter((t) => t.trim()).join(' ').replace(/\s+/g, ' ').trim();
+  } catch { return ''; }
+}
+
+function narrationTextForState(state) {
+  if (!state || !state.step || !player) return '';
+  const prev = state.currentStep > 0 ? player.steps[state.currentStep - 1] : null;
+  return narrationForStep(state.step, prev, currentCodeTextForStep(state.step));
+}
+
+function speakStepNarration(state) {
+  const text = narrationTextForState(state);
+  if (text) speakText(text, speechRateForSpeed(player ? player.speed : 1));
+  return text;
+}
+
+// Voice-paced playback: hold the step until its tutor narration has spoken.
+function voiceStepDelay(state) {
+  if (!voiceOn || !state || !state.step) return 0;
+  const text = narrationTextForState(state);
+  return text ? estimateSpeechMs(text, speechRateForSpeed(player ? player.speed : 1)) + 400 : 0;
+}
+
 function onStepChange(state) {
   const { step, currentStep, totalSteps, progress, isAtStart, isAtEnd } = state;
-  if (voiceOn && player && player.isPlaying && step) {
-    const prevStep = currentStep > 0 ? player.steps[currentStep - 1] : null;
-    speakText(narrationForStep(step, prevStep));
-  }
+  if (voiceOn && player && player.isPlaying && step) speakStepNarration(state);
   els.currentStep.textContent = currentStep + 1;
   els.totalSteps.textContent = totalSteps;
   els.progressFill.style.width = (progress * 100) + '%';
@@ -416,6 +441,7 @@ function renderLesson(slug) {
   player = new AnimationPlayer({
     compressLimit: 24,
     onStepChange,
+    stepDelayFn: (state) => voiceStepDelay(state),
     onPlay: () => updatePlayPauseButton(true),
     onPause: () => updatePlayPauseButton(false),
     onComplete: () => updatePlayPauseButton(false),
@@ -452,10 +478,7 @@ function updateVoiceToggleLabel() {
 
 function updatePlayPauseButton(playing) {
   if (playing) {
-    if (voiceOn && player) {
-      const st = player.getState();
-      if (st && st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
-    }
+    if (voiceOn && player) speakStepNarration(player.getState());
   } else {
     stopSpeaking();
   }
@@ -589,8 +612,7 @@ function init() {
     if (!voiceOn) {
       stopSpeaking();
     } else if (player && player.isPlaying) {
-      const st = player.getState();
-      if (st.step) speakText(narrationForStep(st.step, st.currentStep > 0 ? player.steps[st.currentStep - 1] : null));
+      speakStepNarration(player.getState());
     }
   });
 
