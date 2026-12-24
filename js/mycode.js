@@ -497,7 +497,7 @@ async function runViaPiston(lang, code, stdinText) {
   // whitelist-only since Feb 2026, Judge0 CE demo currently returns 502s).
   const compiler = lang === 'java' ? 'openjdk-jdk-22+36' : 'gcc-13.2.0';
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
+  const timer = setTimeout(() => ctrl.abort(), 45000); // Wandbox javac cold compiles can take >20s
   try {
     const res = await fetch('https://wandbox.org/api/compile.json', {
       method: 'POST',
@@ -588,7 +588,7 @@ async function runCode() {
       setStatus('ready', (currentLang === 'java' ? 'Java' : 'C++') + ' runner ready');
     }
   } catch (e) {
-    const msg = e && e.name === 'AbortError' ? 'Runner timed out (20s). Your program may be waiting for input or looping forever.'
+    const msg = e && e.name === 'AbortError' ? 'Runner timed out (45s). Your program may be waiting for input or looping forever — or the online compiler is busy, please try Run again.'
       : 'Could not run: ' + (e && e.message ? e.message : String(e)) + '. Check your connection (Java/C++ run via a remote execute service; Python runs locally).';
     showError('Run failed', msg);
     setStatus('error', 'Run failed — see error panel');
