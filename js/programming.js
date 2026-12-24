@@ -6,7 +6,7 @@
  * Steps come from PROGRAMMING_STEPS (js/programming-steps.js).
  */
 import { AnimationPlayer } from './player.js?v=20241223_21';
-import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_9';
+import { $, $$, highlightCode, escapeHtml, makePanelMovable, getPointerColor, speakText, stopSpeaking, isSpeechActive, storage, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_11';
 import { PROGRAMMING_UNITS, PROGRAMMING_COMPLEXITY } from './programming-data.js?v=20241223_4';
 import { PROGRAMMING_STEPS } from './programming-steps.js?v=20241223_1';
 import { PROGRAMMING_CODE_PARTS } from './programming-parts.js?v=20241223_1';

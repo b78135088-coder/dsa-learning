@@ -438,15 +438,24 @@ function pickFemaleVoice() {
   try {
     const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
     if (!voices.length) return null;
-    const prefs = ['neerja', 'zira', 'jenny', 'aria', 'samantha', 'veena', 'kavya', 'priya', 'heera', 'google uk english female', 'karen', 'moira', 'fiona', 'serena', 'allison', 'joanna', 'amy', 'emma', 'ava', 'female'];
-    for (const p of prefs) {
-      const v = voices.find((x) => (x.name || '').toLowerCase().includes(p));
-      if (v) { cachedVoice = v; return v; }
+    // Score voices: soft female + neural "Natural/Online" voices (Edge) sound
+    // human like the Deep Dive Kokoro narration; classic SAPI voices sound robotic.
+    const femaleHints = ['neerja', 'zira', 'jenny', 'aria', 'samantha', 'veena', 'kavya', 'priya', 'heera', 'karen', 'moira', 'fiona', 'serena', 'allison', 'joanna', 'amy', 'emma', 'ava', 'female', 'susan', 'catherine', 'victoria', 'tessa'];
+    const maleHints = ['david', 'daniel', 'alex', 'fred', 'george', 'james', 'rishi', 'henry', 'thomas', 'christopher', 'eric', 'ryan', 'guy', 'brian', 'adam', 'matthew'];
+    let best = null;
+    let bestScore = -Infinity;
+    for (const v of voices) {
+      const name = (v.name || '').toLowerCase();
+      const lang = (v.lang || '').toLowerCase();
+      let score = 0;
+      if (femaleHints.some((p) => name.includes(p))) score += 4;
+      if (maleHints.some((p) => name.includes(p))) score -= 6;
+      if (name.includes('natural') || name.includes('online')) score += 4;
+      if (/^en[-_]in/.test(lang)) score += 2;
+      else if (/^en/.test(lang)) score += 1;
+      if (score > bestScore) { bestScore = score; best = v; }
     }
-    cachedVoice =
-      voices.find((x) => /^en[-_]IN/i.test(x.lang || '')) ||
-      voices.find((x) => /^en/i.test(x.lang || '')) ||
-      voices[0];
+    cachedVoice = best;
     return cachedVoice;
   } catch { return null; }
 }
@@ -465,11 +474,15 @@ function speakText(text, rateOverride, onDone) {
     }
     const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1600);
     if (!clean) return false;
-    const rate = rateOverride > 0 ? rateOverride : 0.82; // slow tutor pace by default
+    const rate = rateOverride > 0 ? rateOverride : 1.07; // tutor pace (+0.25 faster than the old 0.82 crawl)
     const voice = pickFemaleVoice();
     // Queue sentence by sentence: one idea per utterance, natural pauses
     // between sentences, and short chunks avoid the long-utterance cutoff.
-    const chunks = (clean.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [clean]).map((c) => c.trim()).filter(Boolean);
+    // Very long sentences also split at commas so the voice breathes naturally.
+    let chunks = (clean.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [clean]).map((c) => c.trim()).filter(Boolean);
+    chunks = chunks.flatMap((c) => (c.length > 130
+      ? c.split(/,\s+/).map((p, i, a) => p.trim() + (i < a.length - 1 ? ',' : '')).filter(Boolean)
+      : [c]));
     if (!chunks.length) return false;
     // onDone fires when the LAST chunk finishes (or errors) — callers use it
     // to advance playback only after the explanation has completely ended.
@@ -482,7 +495,7 @@ function speakText(text, rateOverride, onDone) {
     chunks.forEach((t, idx) => {
       const u = new SpeechSynthesisUtterance(t);
       u.rate = rate;
-      u.pitch = 1.1; // gentle lift (soft female system voice)
+      u.pitch = 1.02; // near-natural pitch (1.1 sounded chipmunk/robotic)
       if (voice) { u.voice = voice; u.lang = voice.lang; }
       if (idx === chunks.length - 1) { u.onend = finish; u.onerror = finish; }
       window.speechSynthesis.speak(u);
@@ -501,13 +514,13 @@ function isSpeechActive() {
 // Speech rate follows the player's speed slider, within a calm tutor range.
 function speechRateForSpeed(speed) {
   const s = Math.max(0.5, Math.min(1.5, Number(speed) || 1));
-  return Math.max(0.68, Math.min(1.18, Math.round(0.82 * s * 100) / 100));
+  return Math.max(0.9, Math.min(1.45, Math.round(1.07 * s * 100) / 100));
 }
 
 // Rough spoken duration of a narration, used to hold each step while it speaks
 // (Code Trace scene timing: visuals wait for the voice, not the other way).
 function estimateSpeechMs(text, rate) {
-  const r = rate > 0 ? rate : 0.82;
+  const r = rate > 0 ? rate : 1.07;
   const str = String(text || '');
   const words = str.trim().split(/\s+/).filter(Boolean).length;
   const sentences = (str.match(/[.!?]+/g) || []).length;
