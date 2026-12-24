@@ -463,6 +463,14 @@
           <div id="tutorMsg"><p style="margin:0;">Run your code (Python gets full step tracing; Java/C++ run with a structure breakdown).</p></div>
         </div>
 
+        <!-- Output Panel (always visible in Visualize, like DSA lessons) -->
+        <div class="panel" id="outputPanelMycode">
+          <div class="panel-header" style="padding:8px 14px;"><span>Output / Result</span></div>
+          <div class="panel-body" id="outputBodyMycode" style="padding:10px 14px;min-height:64px;font-family:var(--font-mono);font-size:0.85rem;">
+            <div class="stage-placeholder"><p>Program output appears here</p></div>
+          </div>
+        </div>
+
         <!-- Variables Panel -->
         <div class="mycode-variables panel" style="max-height: 300px;">
           <div class="panel-header">
@@ -536,6 +544,6 @@
   
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
-  <script type="module" src="js/mycode.js?v=20241223_6"></script>
+  <script type="module" src="js/mycode.js?v=20241223_7"></script>
 </body>
 </html>

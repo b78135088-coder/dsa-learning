@@ -34,6 +34,7 @@ const els = {
   mycodeSteps: $('#mycodeSteps'),
   stepCountMycode: $('#stepCountMycode'),
   consoleBody: $('#consoleBody'),
+  outputBodyMycode: $('#outputBodyMycode'),
   clearConsole: $('#clearConsole'),
   resetVizView: $$('#resetVizView')[0],
   errorPanel: $('#errorPanel'),
@@ -414,18 +415,21 @@ function renderTutor(step, state) {
   if (els.mcStepInfo) els.mcStepInfo.textContent = 'Step ' + (state.currentStep + 1) + ' / ' + state.totalSteps;
 }
 
+function paintOutput(html) {
+  [els.consoleBody, els.outputBodyMycode].forEach((el) => {
+    if (el) { el.innerHTML = html; el.scrollTop = el.scrollHeight; }
+  });
+}
+
 function renderConsole(step) {
-  const el = els.consoleBody;
-  if (!el) return;
   const text = (step && step.output) || '';
   if (!text.trim()) {
-    el.innerHTML = '<div class="stage-placeholder"><p>No output yet at this step</p></div>';
+    paintOutput('<div class="stage-placeholder"><p>No output yet at this step</p></div>');
     return;
   }
-  el.innerHTML = text.split('\n').map((ln) =>
+  paintOutput(text.split('\n').map((ln) =>
     '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>'
-  ).join('');
-  el.scrollTop = el.scrollHeight;
+  ).join(''));
 }
 
 function renderStepsList(state) {
@@ -520,13 +524,11 @@ function renderRunOnlyResult(lang, code, run) {
   const stdout = run.stdout || '';
   const stderr = (run.stderr || '').trim();
   const outText = (run.output || stdout || '').trim();
-  if (els.consoleBody) {
-    els.consoleBody.innerHTML = outText
-      ? outText.split('\n').map((ln) => '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>').join('')
-      : '<div class="stage-placeholder"><p>No output (program printed nothing)</p></div>';
-  }
+  paintOutput(outText
+    ? outText.split('\n').map((ln) => '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>').join('')
+    : '<div class="stage-placeholder"><p>No output (program printed nothing)</p></div>');
   if (els.mycodeStage) {
-    els.mycodeStage.innerHTML = '<div class="stage-placeholder"><p>Run-only mode for ' + escapeHtml(lang === 'java' ? 'Java' : 'C++') + ' — see Console tab for output and the tutor breakdown below.</p></div>';
+    els.mycodeStage.innerHTML = '<div class="stage-placeholder"><p>Run-only mode for ' + escapeHtml(lang === 'java' ? 'Java' : 'C++') + ' — see the Output box below and the tutor breakdown.</p></div>';
     prevVizArray = null;
   }
   const notes = structureNotes(code, lang);
@@ -582,13 +584,25 @@ async function runCode() {
       }
       setStatus('ready', 'Python ready (Pyodide)');
     } else {
-      setStatus('loading', 'Running ' + (currentLang === 'java' ? 'Java' : 'C++') + ' via online runner…');
-      const run = await runViaPiston(currentLang, code, stdinText);
+      setStatus('loading', 'Running ' + (currentLang === 'java' ? 'Java' : 'C++') + ' via online runner… (first compile can take up to a minute)');
+      let run;
+      try {
+        run = await runViaPiston(currentLang, code, stdinText);
+      } catch (firstErr) {
+        // Slow online compile (cold javac/gcc) — retry once automatically
+        // instead of failing the user's first Run.
+        if (firstErr && firstErr.name === 'AbortError') {
+          setStatus('loading', 'Online compiler is slow — retrying once…');
+          run = await runViaPiston(currentLang, code, stdinText);
+        } else {
+          throw firstErr;
+        }
+      }
       renderRunOnlyResult(currentLang, code, run);
       setStatus('ready', (currentLang === 'java' ? 'Java' : 'C++') + ' runner ready');
     }
   } catch (e) {
-    const msg = e && e.name === 'AbortError' ? 'Runner timed out (45s). Your program may be waiting for input or looping forever — or the online compiler is busy, please try Run again.'
+    const msg = e && e.name === 'AbortError' ? 'The online compiler did not respond even after retrying (45s ×2). It may be busy — please press Run again in a moment. (If your program waits for input, type it in the Input box first.)'
       : 'Could not run: ' + (e && e.message ? e.message : String(e)) + '. Check your connection (Java/C++ run via a remote execute service; Python runs locally).';
     showError('Run failed', msg);
     setStatus('error', 'Run failed — see error panel');
@@ -657,7 +671,7 @@ function init() {
   });
   els.closeTemplates?.addEventListener('click', closeTemplates);
   els.modalOverlay?.addEventListener('click', closeTemplates);
-  els.clearConsole?.addEventListener('click', () => { if (els.consoleBody) els.consoleBody.innerHTML = ''; });
+  els.clearConsole?.addEventListener('click', () => { paintOutput(''); });
   els.resetVizView?.addEventListener('click', () => { if (els.mycodeStage) els.mycodeStage.scrollLeft = 0; });
   els.dismissError?.addEventListener('click', hideError);
 
