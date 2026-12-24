@@ -6033,7 +6033,7 @@ async function loadTopic(slug) {
   els.priorityBadge.textContent = priority;
   els.priorityBadge.className = `priority-badge priority-${priority.toLowerCase()}`;
   if (els.topicSelect) els.topicSelect.value = topic.slug;
-  document.title = `${topic.title} - RRP9890`;
+  document.title = `${topic.title} - lllll`;
 
   loadProblemContent(topic.slug);
   loadAlgorithm(topic.slug);
