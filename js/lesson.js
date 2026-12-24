@@ -7,6 +7,7 @@ import { AnimationPlayer } from './player.js?v=20241223_21';
 import { $, $$, createElement, debounce, highlightCode, getPointerColor, makePanelMovable, speakText, stopSpeaking, isSpeechActive, narrationForStep, speechRateForSpeed, wirePrintControls } from './common.js?v=20241223_11';
 import { TUTOR_NOTES, SIMPLE_NOTES, COMPLEXITIES } from './topic-data.js?v=20241223_1';
 import { LEETCODE_PRACTICE } from './leetcode-data.js?v=20241223_1';
+import { STRIVER_PRACTICE } from './striver-data.js?v=20241223_1';
 import { DSA_CODE_PARTS } from './dsa-parts.js?v=20241223_1';
 
 // Dynamically import syllabus with cache busting
@@ -5967,6 +5968,8 @@ async function init() {
     finalMessage: $('#finalMessage'),
     whyBody: $('#whyBody'),
     leetcodeBody: $('#leetcodeBody'),
+    striverBody: $('#striverBody'),
+    striverPanel: $('#striverPanel'),
     codePartIntro: $('#codePartIntro'),
     codePartBar: $('#codePartBar'),
     leetcodePanel: $('#leetcodePanel'),
@@ -6030,7 +6033,7 @@ async function loadTopic(slug) {
   els.priorityBadge.textContent = priority;
   els.priorityBadge.className = `priority-badge priority-${priority.toLowerCase()}`;
   if (els.topicSelect) els.topicSelect.value = topic.slug;
-  document.title = `${topic.title} - DSA Learning`;
+  document.title = `${topic.title} - RRP9890`;
 
   loadProblemContent(topic.slug);
   loadAlgorithm(topic.slug);
@@ -6352,6 +6355,29 @@ function renderLeetCodePractice(slug) {
     (entry.note ? '<p class="lc-note" style="margin:8px 0 0;">' + escapeHtml(entry.note) + '</p>' : '');
 }
 
+function renderStriverPractice(slug) {
+  const body = els.striverBody;
+  const panel = els.striverPanel;
+  if (!body) return;
+  const entry = STRIVER_PRACTICE[slug];
+  if (!entry) {
+    if (panel) panel.style.display = 'none';
+    return;
+  }
+  if (panel) panel.style.display = '';
+  const rows = (entry.problems || []).map((p) =>
+    '<div class="lc-row">' +
+    (p.c ? '<span class="lc-badge ' + p.c.toLowerCase() + '">' + escapeHtml(p.c) + '</span>' : '') +
+    '<div><a href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">' + escapeHtml(p.t) + ' ↗</a>' +
+    '<div class="lc-hint">' + escapeHtml(p.hint) + '</div>' +
+    '<div class="lc-hint"><a href="' + escapeHtml(p.sol) + '" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;">' + escapeHtml(p.solKind) + ' ↗</a></div></div></div>'
+  ).join('');
+  body.innerHTML =
+    '<p class="lc-note" style="margin:0 0 8px;">From Strÿver’s A2Z DSA Sheet — open a problem for its full solutions &amp; video explanations, or jump straight to the written solution.</p>' +
+    (rows ? '<div class="lc-list">' + rows + '</div>' : '') +
+    (entry.note ? '<p class="lc-note" style="margin:8px 0 0;">' + escapeHtml(entry.note) + '</p>' : '');
+}
+
 function renderApproachAndWhy(slug) {
   const entry = getProblemEntry(slug);
   const topic = currentTopic || {};
@@ -6377,6 +6403,7 @@ function renderApproachAndWhy(slug) {
     }
   }
   renderLeetCodePractice(slug);
+  renderStriverPractice(slug);
 }
 
 function topicStages(slug) {
