@@ -421,15 +421,27 @@ function paintOutput(html) {
   });
 }
 
-function renderConsole(step) {
-  const text = (step && step.output) || '';
+function renderConsole(step, state) {
+  // Like DSA/Programming lessons: full output PREVIEW right after Run,
+  // then it disappears on Play/Next and rebuilds step-by-step (accumulated).
+  let text = '';
+  let preview = false;
+  if (state && !state.interacted) {
+    text = state.fullOutput || (step && (step._accOutput !== undefined ? step._accOutput : step.output)) || '';
+    preview = true;
+  } else {
+    text = step ? (step._accOutput !== undefined ? step._accOutput : step.output) || '' : '';
+  }
   if (!text.trim()) {
-    paintOutput('<div class="stage-placeholder"><p>No output yet at this step</p></div>');
+    paintOutput(preview
+      ? '<div class="stage-placeholder"><p>Program printed nothing (full output is empty)</p></div>'
+      : '<div class="stage-placeholder"><p>No output yet at this step</p></div>');
     return;
   }
-  paintOutput(text.split('\n').map((ln) =>
+  const linesHtml = text.split('\n').filter((l) => l.trim() !== '' || true).map((ln) =>
     '<div class="console-line"><span class="console-prompt">&gt;</span><span class="console-output">' + escapeHtml(ln) + '</span></div>'
-  ).join(''));
+  ).join('');
+  paintOutput((preview ? '<div class="output-preview-note">Final output (preview) — press Play and it rebuilds line by line as steps run</div>' : '') + linesHtml);
 }
 
 function renderStepsList(state) {
@@ -451,7 +463,7 @@ function onStepChange(state) {
   renderStage(step);
   renderVariables(step);
   renderTutor(step, state);
-  renderConsole(step);
+  renderConsole(step, state);
   if (player && player.steps.length) renderStepsList(state);
   const atStart = state.currentStep <= 0;
   const atEnd = state.currentStep >= state.totalSteps - 1;
